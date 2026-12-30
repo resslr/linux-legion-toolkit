@@ -1,12 +1,14 @@
 # Installation
 
-Linux Legion Toolkit is built from source. This takes a few minutes and three steps: get the build
-tools, install the toolkit, and install the `legion_laptop` driver if it is missing.
+Install the ready-made release or build the toolkit from source. Then install the `legion_laptop` driver
+if it is missing.
 
 ## What you need
 
 - A distribution with systemd, polkit and D-Bus. Any desktop will do.
-- Rust 1.89 or newer and a C compiler.
+- For the ready-made release: a 64-bit Intel or AMD laptop and glibc 2.36 or newer, which every
+  distribution below has.
+- To build from source: Rust 1.89 or newer and a C compiler.
 - For the app: PySide6 6.8 and Kirigami 6.13 or newer. The installer names what is missing.
 
 | Distribution | State |
@@ -22,7 +24,32 @@ tools, install the toolkit, and install the `legion_laptop` driver if it is miss
 Except for Fedora with KDE Plasma, all of these were tried in virtual machines and containers without
 Legion hardware.
 
-## Install
+## Install the ready-made release
+
+1. Download `linux-legion-toolkit-<version>-x86_64.tar.gz` and `SHA256SUMS` from the
+   [releases](https://github.com/resslr/linux-legion-toolkit/releases).
+2. Open a terminal in the download folder, check the file and unpack it:
+
+   ```sh
+   sha256sum -c SHA256SUMS
+   tar -xf linux-legion-toolkit-*-x86_64.tar.gz
+   cd linux-legion-toolkit-*/
+   ```
+
+3. Install it:
+
+   ```sh
+   sudo data/install.sh
+   ```
+
+   At the end, the installer lists the packages the app still needs and the command that installs
+   them.
+
+4. Open "Linux Legion Toolkit" from the application menu, or run `llt-gui`.
+
+Keep the folder if you want to remove the toolkit with it later.
+
+## Build from source
 
 1. Install the build tools.
 
@@ -43,10 +70,7 @@ Legion hardware.
    sudo data/install.sh
    ```
 
-   At the end, the installer lists the packages the app still needs and the command that installs
-   them.
-
-3. Open "Linux Legion Toolkit" from the application menu, or run `llt-gui`.
+3. Install what the installer lists at the end, then open the app from the application menu.
 
 ## The legion_laptop driver
 
@@ -121,7 +145,10 @@ its window was checked, and on niri only that it runs.
 
 ## Update
 
-Quit the app, then run this in the source folder. Your presets and actions are kept.
+Quit the app first. Your presets and actions are kept.
+
+With a ready-made release, download the new one and install it the same way. If you built from source,
+run this in the source folder:
 
 ```sh
 git pull

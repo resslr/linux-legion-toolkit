@@ -48,16 +48,14 @@ If you try another model, the output of `llt status` helps to add it to this lis
 
 ## Install
 
-You need a distribution with systemd, Rust 1.89 or newer and a C compiler. In the source folder:
+You need a 64-bit Intel or AMD laptop and a distribution with systemd.
 
-```sh
-cargo build --release
-sudo data/install.sh
-```
+1. Download `linux-legion-toolkit-<version>-x86_64.tar.gz` from the [releases](https://github.com/resslr/linux-legion-toolkit/releases).
+2. Unpack it, open a terminal in its folder and run `sudo data/install.sh`.
+3. Open "Linux Legion Toolkit" from the application menu.
 
-Then open "Linux Legion Toolkit" from the application menu. The
-[installation guide](docs/install.md) has the commands for Fedora, Arch, openSUSE, Debian and Ubuntu,
-the `legion_laptop` driver for the fan curve and temperatures, and how to update and remove it.
+The [installation guide](docs/install.md) also covers building from source, the `legion_laptop` driver
+for the fan curve and temperatures, and how to update and remove the toolkit.
 
 It works on KDE Plasma, GNOME, XFCE, MATE, Sway, Hyprland, labwc and others, on Wayland and X11. The
 app itself needs newer packages than Ubuntu 24.04, Linux Mint 22 and Debian 12 have.
