@@ -1,0 +1,79 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Services and command line
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Rust and the message bus the tests use
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+          sudo apt-get update
+          sudo apt-get install -y dbus-daemon
+      - name: Formatting
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --locked
+
+  oldest-rust:
+    name: Oldest supported Rust
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build with the version in Cargo.toml
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          rustup toolchain install "$version" --profile minimal
+          cargo "+$version" check --locked --all-targets
+
+  app:
+    name: App and installer
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:45
+    timeout-minutes: 20
+    steps:
+      - name: Install the packages of the app
+        run: >-
+          dnf install -y --setopt=install_weak_deps=False
+          git python3-pyside6 kf6-kirigami kf6-qqc2-desktop-style breeze-icon-theme
+          qt6-qtsvg libnotify ShellCheck desktop-file-utils
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Required packages
+        run: python3 gui/requirements.py
+      - name: Tests
+        working-directory: gui
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python3 -m unittest
+      - name: Installer
+        run: shellcheck data/install.sh
+      - name: Menu entries
+        run: desktop-file-validate data/*.desktop

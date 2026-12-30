@@ -1,0 +1,74 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping. The [installation guide](../blob/main/docs/install.md#if-something-does-not-work) solves some common problems.
+
+        Read what you paste before you send it, and remove anything private. Everybody can see this report.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Say what you did, what you expected and what happened instead. Screenshots help too.
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of llt status
+      description: Run this command in a terminal. It shows your laptop model, its BIOS version and its settings, but no serial number.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      options:
+        - Power Mode or Custom Mode
+        - Fans or temperatures
+        - Battery
+        - Keyboard or lighting
+        - Discrete GPU
+        - Automation
+        - Macro
+        - App window, tray icon or notifications
+        - Installation
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: distribution
+    attributes:
+      label: Distribution
+      placeholder: Fedora 45
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: Desktop
+      description: Also say if you use X11 instead of Wayland.
+      placeholder: KDE Plasma 6.8 on Wayland
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Run llt --version. If you built it from source, add the date you downloaded it.
+      placeholder: llt 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        For a failed change, run `journalctl -u lltd -n 50 --no-pager`.
+        For automation and macros, run `journalctl --user -u llt-agent -n 50 --no-pager`.
+        A log can contain names of your apps, devices and networks.
+      render: text

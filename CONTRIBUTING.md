@@ -5,8 +5,8 @@ tested.
 
 ## Report a laptop or a problem
 
-- **Something does not work:** open an issue with the output of `llt status`, your
-  distribution and desktop, and what happened.
+- **Something does not work:** open an issue with the bug report form. It asks for everything that is
+  needed.
 - **You tried another laptop:** open a blank issue with the output of `llt status`, and say what works
   and what does not.
 
@@ -25,6 +25,8 @@ Read what you paste before you post it and remove anything private.
    cargo test
    cd gui && QT_QPA_PLATFORM=offscreen python3 -m unittest
    ```
+
+   GitHub runs them again for each pull request, also with the oldest supported Rust.
 
 4. Write commit messages as [conventional commits](https://www.conventionalcommits.org), for example
    `fix(agent): wait until the mouse rests before turning displays off`.
