@@ -1,0 +1,26 @@
+[package]
+name = "llt-keys"
+description = "Linux Legion Toolkit macro keys, listens to the number pad and types"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+blocking.workspace = true
+evdev.workspace = true
+futures-util = { workspace = true, features = ["alloc"] }
+input-linux.workspace = true
+llt-core.workspace = true
+rustix = { workspace = true, features = ["fs"] }
+serde.workspace = true
+serde_json.workspace = true
+zbus.workspace = true
+zbus_polkit.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

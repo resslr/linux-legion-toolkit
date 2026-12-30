@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=io.github.LinuxLegionToolkit.Agent
+Exec=/bin/false
+SystemdService=llt-agent.service

@@ -1,0 +1,24 @@
+[package]
+name = "lltd"
+description = "Linux Legion Toolkit system service"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+blocking.workspace = true
+llt-core.workspace = true
+futures-util.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zbus.workspace = true
+zbus_polkit.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

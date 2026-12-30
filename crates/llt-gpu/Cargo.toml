@@ -1,0 +1,17 @@
+[package]
+name = "llt-gpu"
+description = "NVIDIA readings and clock offsets for Linux Legion Toolkit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+llt-core.workspace = true
+nvml-wrapper.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

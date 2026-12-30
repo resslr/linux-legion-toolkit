@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Linux Legion Toolkit
+Comment=Control power, battery and keyboard settings on Lenovo Legion laptops
+Exec=llt-gui
+Icon=io.github.LinuxLegionToolkit
+Categories=Settings;HardwareSettings;
+Keywords=Lenovo;Legion;fan;power;battery;keyboard;
+StartupNotify=true

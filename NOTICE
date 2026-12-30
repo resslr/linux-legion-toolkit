@@ -1,0 +1,32 @@
+Linux Legion Toolkit
+Copyright (C) 2026 resslr
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License, version 3, as published by the
+Free Software Foundation. It is distributed without any warranty. The full text
+is in the file LICENSE.
+
+Based on
+--------
+
+Lenovo Legion Toolkit for Windows
+  Copyright (C) 2026 Bartosz Cichecki, Kaguya, and Dr. Skinner
+  https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit
+  License: GPL-3.0
+  Linux Legion Toolkit is a rewrite of it for Linux, made with the permission of
+  its team. It takes over names, limits, device protocols, keyboard layouts and
+  the logo, which was changed.
+
+Tux, in the logo
+  Drawn by Larry Ewing <lewing@isc.tamu.edu> with The GIMP, traced by Kjoonlee
+  https://commons.wikimedia.org/wiki/File:Tux-simple.svg
+  License: free to use and change with attribution
+  Its colors were changed.
+
+Included
+--------
+
+Breeze color schemes (gui/config/*.colors, accent color changed, translated names
+removed)
+  https://invent.kde.org/plasma/breeze
+  License: LGPL-2.0-or-later

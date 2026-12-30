@@ -1,0 +1,44 @@
+[Unit]
+Description=Linux Legion Toolkit macro keys
+Wants=modprobe@uinput.service
+After=modprobe@uinput.service
+
+[Service]
+Type=dbus
+BusName=io.github.LinuxLegionToolkit.Keys
+ExecStart=/usr/bin/llt-keys
+ExecStopPost=/usr/bin/llt-keys restore
+TimeoutStopSec=10
+CapabilityBoundingSet=
+DeviceAllow=char-input r
+DeviceAllow=/dev/uinput rw
+DevicePolicy=closed
+IPAddressDeny=any
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProcSubset=pid
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RuntimeDirectory=llt-keys
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+StateDirectory=llt-keys
+StateDirectoryMode=0700
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+SystemCallFilter=@system-service
+UMask=0077

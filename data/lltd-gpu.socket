@@ -1,0 +1,9 @@
+[Unit]
+Description=Linux Legion Toolkit GPU clocks
+
+[Socket]
+ListenStream=/run/lltd-gpu.sock
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+RemoveOnStop=yes

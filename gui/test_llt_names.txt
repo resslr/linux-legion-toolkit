@@ -1,0 +1,157 @@
+AC Adapter
+AC and USB PD
+APU sPPT Power Limit
+Actions
+Active
+Add new
+Add step
+Airplane mode
+All inputs
+Always
+Always on USB
+At specified time
+Audio Bounce
+Audio Ripple
+Aurora Sync
+Automation
+Balance
+Battery Mode
+Between sunrise and sunset
+Between sunset and sunrise
+Bottom to Top
+Breath
+CPU Fan
+CPU Temperature Limit
+Clockwise
+Close App
+Color Change
+Color Pulse
+Color Wave
+Configurable TGP
+Conservation
+Core Frequency Offset
+Counter Clockwise
+Custom
+DPI
+Discrete GPU
+Don't repeat
+Dynamic Boost
+Enable
+Exclusive
+Extreme
+Fast
+Fastest
+Flip To Start
+Fn Lock
+GPU Fan
+GPU Temperature Limit
+GPU Working Mode
+GPU to CPU Dynamic Boost
+HDR
+High
+Horse Race Lamp
+Hybrid
+Hybrid-Auto
+Hybrid-iGPU
+Ignore delays
+Instant Boot
+Keyboard backlight
+Keyboard keys and mouse buttons
+Keyboard only
+Left to Right
+Lid closed
+Lid opened
+Lighting
+Long Term Power Limit
+Long Term Power Limit (Cross Loading)
+Low
+Macro
+Medium
+Memory Frequency Offset
+Microphone
+Minutes
+Motherboard
+Normal
+Off
+On
+On resume
+On startup
+Over Drive
+Overclocking
+Panel logo backlight
+Peak Power Limit
+Performance
+Periodic action
+Play sound
+Ports backlight
+Power Mode
+Preset 1
+Preset 2
+Preset 3
+Preset 4
+Processes
+Quick Actions
+Quiet
+Rainbow Wave
+Raining
+Rapid Charge
+Record
+Recording options
+Recording...
+Repeat
+Resolution
+Right to Left
+Ripples
+Run now
+Run on startup
+Seconds
+Session locked
+Session unlocked
+Short Term Power Limit
+Short Term Power Limit Duration
+Show App
+Slow
+Slowest
+Smooth
+Speaker
+Speaker Volume
+Spiral Rainbow
+Static
+Sunrise
+Sunset
+System Fan
+Top to Bottom
+Total Processing Power Target on AC
+Touchpad Lock
+Turn off displays
+USB Power Delivery
+Wave
+Wave Left
+Wave Right
+When AC power adapter is connected
+When AC power adapter is disconnected
+When Custom Mode preset changes
+When GPU Working Mode is changed
+When HDR turns off
+When HDR turns on
+When Power Mode is changed
+When Wi-Fi is connected
+When Wi-Fi is disconnected
+When app closes
+When app starts
+When device is connected
+When device is disconnected
+When displays turn off
+When displays turn on
+When external display is connected
+When external display is disconnected
+When game closes
+When game is running
+When low wattage AC power adapter is connected
+When user becomes active
+When user becomes inactive
+Wi-Fi
+Windows Key Lock
+Within time range
+You can record series of key presses and invoke them using the number pad on your keyboard.
+dGPU

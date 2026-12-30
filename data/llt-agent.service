@@ -1,0 +1,28 @@
+[Unit]
+Description=Linux Legion Toolkit automation
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=io.github.LinuxLegionToolkit.Agent
+ExecStart=/usr/bin/llt-agent
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=3
+RuntimeDirectory=llt-agent
+RuntimeDirectoryPreserve=restart
+StateDirectory=llt-agent
+LockPersonality=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+SystemCallFilter=@system-service
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,25 @@
+[package]
+name = "llt-agent"
+description = "Linux Legion Toolkit automation, runs as the user"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+blocking.workspace = true
+futures-util = { workspace = true, features = ["alloc"] }
+jiff.workspace = true
+llt-core.workspace = true
+rustix = { workspace = true, features = ["fs", "net", "process"] }
+serde.workspace = true
+serde_json.workspace = true
+x11rb.workspace = true
+zbus.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

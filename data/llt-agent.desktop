@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Linux Legion Toolkit automation
+Exec=/usr/bin/llt-agent --start
+TryExec=/usr/bin/llt-agent
+NoDisplay=true
+X-systemd-skip=true
+X-GNOME-HiddenUnderSystemd=true

@@ -1,0 +1,5 @@
+APP_ID = "io.github.LinuxLegionToolkit"
+APP_NAME = "Linux Legion Toolkit"
+OBJECT_PATH = "/io/github/LinuxLegionToolkit"
+INTERFACE = "io.github.LinuxLegionToolkit1"
+VERSION = "0.1.0"
