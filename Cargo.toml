@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/llt-core", "crates/lltd", "crates/llt-cli", "crates/llt-gpu", "crates/llt-agent", "crates/llt-keys"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 authors = ["resslr"]
 edition = "2024"
 rust-version = "1.89"

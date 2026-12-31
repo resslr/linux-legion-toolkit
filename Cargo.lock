@@ -539,7 +539,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "llt-agent"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blocking",
  "futures-util",
@@ -555,7 +555,7 @@ dependencies = [
 
 [[package]]
 name = "llt-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "futures-util",
@@ -566,7 +566,7 @@ dependencies = [
 
 [[package]]
 name = "llt-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "hidapi",
  "regex",
@@ -578,7 +578,7 @@ dependencies = [
 
 [[package]]
 name = "llt-gpu"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "llt-core",
  "nvml-wrapper",
@@ -588,7 +588,7 @@ dependencies = [
 
 [[package]]
 name = "llt-keys"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blocking",
  "evdev",
@@ -605,7 +605,7 @@ dependencies = [
 
 [[package]]
 name = "lltd"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blocking",
  "futures-util",
