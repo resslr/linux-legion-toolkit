@@ -8,6 +8,7 @@ import messages
 import programs
 from automation_text import describe, fields_of, list_items, list_text, lower_start
 from calls import call
+from identity import APP_ID, INTERFACE as TOOLKIT_INTERFACE, OBJECT_PATH
 
 SERVICE = "io.github.LinuxLegionToolkit.Agent"
 PATH = "/io/github/LinuxLegionToolkit/Agent"
@@ -28,6 +29,7 @@ class Automation(QObject):
     notesChanged = Signal()
     devicesChanged = Signal()
     settled = Signal()
+    specialKeyPressed = Signal(str)
     saved = Signal(str)
     failed = Signal(str, bool)
 
@@ -83,6 +85,20 @@ class Automation(QObject):
             SERVICE, self._bus, QDBusServiceWatcher.WatchModeFlag.WatchForRegistration, self
         )
         self._listening.serviceRegistered.connect(self._restarted)
+
+    def listen_to_keys(self, toolkit_bus):
+        toolkit_bus.connect(
+            APP_ID,
+            OBJECT_PATH,
+            TOOLKIT_INTERFACE,
+            "SpecialKeyPressed",
+            self,
+            SLOT("special_key_pressed(QString)"),
+        )
+
+    @Slot(str)
+    def special_key_pressed(self, key):
+        self.specialKeyPressed.emit(key)
 
     def _explain(self, name, message):
         if name in messages.MISSING_SERVICE_ERRORS:

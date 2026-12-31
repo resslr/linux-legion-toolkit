@@ -55,6 +55,7 @@ pub enum Message {
     HardwareChanged,
     DevicesChanged,
     PresetChanged(String),
+    KeyPressed(&'static str),
     Saw(Box<dyn FnOnce(&mut World) + Send>),
     Sleep,
     Resume,
@@ -232,6 +233,11 @@ impl<H: Host, C: Clock, R: Reporter> Engine<H, C, R> {
             Message::HardwareChanged => self.look_at_hardware(),
             Message::DevicesChanged => self.look_at_devices(),
             Message::PresetChanged(name) => self.look_at_preset(name),
+            Message::KeyPressed(key) => {
+                if self.world.is_locked() != Some(true) {
+                    self.fire(Happening::Key(key));
+                }
+            }
             Message::Saw(change) => self.change(change),
             Message::Sleep => self.fall_asleep(),
             Message::Resume => self.wake_up(),
@@ -511,6 +517,8 @@ impl<H: Host, C: Clock, R: Reporter> Engine<H, C, R> {
                 Err(format!("The action {winner:?} ran instead."))
             } else if chain.contains(&rule.name) {
                 Err("It caused this change itself, so it did not run again.".into())
+            } else if matches!(happening, Happening::Key(_)) {
+                Ok(true)
             } else {
                 let pace = self.pace.entry(rule.name.clone()).or_default();
                 pace.may_start(self.clock.now(), rule.triggers[fired].repeats_by_design())

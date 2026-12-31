@@ -64,6 +64,13 @@ RowLayout {
         }
     }
 
+    Controls.Label {
+        visible: root.field.id === "key"
+        text: qsTr("or press the key now")
+        textFormat: Text.PlainText
+        opacity: 0.75
+    }
+
     Controls.SpinBox {
         visible: root.control === "number"
         editable: true

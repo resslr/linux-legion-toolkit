@@ -14,7 +14,7 @@ const names = {
     seconds: qsTr("Seconds")
 }
 
-const growing = ["preset", "hertz", "size", "action"]
+const growing = ["preset", "hertz", "size", "action", "key"]
 
 function empty(quick) {
     return {
@@ -86,6 +86,14 @@ function isEmpty(field, value) {
 function timeOf(text) {
     const [, hours, minutes] = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(text ?? "") ?? []
     return hours !== undefined && Number(hours) < 24 && Number(minutes) < 60 ? hours.padStart(2, "0") + ":" + minutes : ""
+}
+
+function withPressedKey(triggers, key, catalog) {
+    const index = triggers.map(item => item.type).lastIndexOf("special-key")
+    const choices = catalog.triggers.find(entry => entry.type === "special-key")?.fields[0].choices ?? []
+    if (index < 0 || triggers[index].key === key || !choices.some(choice => choice.value === key))
+        return null
+    return triggers.map((item, i) => i === index ? Object.assign({}, item, { key: key }) : item)
 }
 
 function duration(seconds, unit, before, smallest, largest) {

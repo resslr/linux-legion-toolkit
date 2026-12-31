@@ -609,6 +609,7 @@ name = "lltd"
 version = "0.1.1"
 dependencies = [
  "blocking",
+ "evdev",
  "futures-util",
  "llt-core",
  "rustix",

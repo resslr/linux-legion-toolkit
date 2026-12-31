@@ -75,6 +75,13 @@ Automation runs in `llt-agent`, a service of the logged-in user.
   60 seconds and the clock at each full minute or period.
 - logind waits up to 5 seconds for rules that run before sleep. Rules after waking up start
   4 seconds later, once `lltd` has applied its preset.
+- Special keys, such as the star key or Fn+R, are read by `lltd` from the kernel's "Ideapad extra
+  buttons" and announced as `SpecialKeyPressed`. It opens no other input device, so it never sees what
+  is typed, and passes on only the keys in `special_keys.rs` of llt-core. Keys that the desktop or the
+  firmware already handles, such as the microphone key, are left out. The driver lists keys for all
+  models, so a key in the list may be missing on a laptop; in the editor, pressing a key chooses it.
+  Keys do nothing while the screen is locked or another user is in front of the laptop. They are not
+  counted by the limits on runs above, because only a person can press them.
 - Wi-Fi connections are signals of NetworkManager, or of iwd where that runs alone, and USB devices are kernel uevents. A USB device is
   known by its vendor and product number, so two of the same model count as one. Of a list of
   devices or networks, one is enough.
@@ -130,7 +137,8 @@ Automation runs in `llt-agent`, a service of the logged-in user.
   choices Windows has; a smaller resolution lowers the scale with it, so the desktop stays usable.
 - The dashboard uses the same code through `GetDisplay`, `SetDisplay` and `TurnOffDisplays` of the agent
   (`display.rs`). It shows only settings with more than one choice.
-- "Cycle refresh rate" goes to the next higher rate and from the highest to the lowest.
+- "Cycle refresh rate" goes to the next higher rate and from the highest to the lowest. With the
+  refresh rate key as its trigger, it does what Fn+R does in Windows.
 - KDE and COSMIC remember a change after the next login, because they save whatever is set. Everywhere
   else it lasts until logout, and nothing in the user's settings is overwritten.
 - HDR can be switched on Plasma and GNOME. Other desktops have no interface for it. A "Run" step can

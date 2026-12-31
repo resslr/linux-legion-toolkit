@@ -53,6 +53,8 @@ pub trait Toolkit {
     fn power_mode_changed(&self, mode: &str) -> zbus::Result<()>;
     #[zbus(signal)]
     fn preset_changed(&self, name: &str) -> zbus::Result<()>;
+    #[zbus(signal)]
+    fn special_key_pressed(&self, key: &str) -> zbus::Result<()>;
 }
 
 #[zbus::proxy(

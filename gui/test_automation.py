@@ -15,6 +15,7 @@ from tray import Tray
 
 TRIGGERS_ONLY_HERE = {
     "Before sleep",
+    "When special key is pressed",
     "When battery percentage goes above",
     "When battery percentage goes below",
 }

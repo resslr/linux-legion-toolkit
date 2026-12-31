@@ -358,3 +358,38 @@ fn a_rule_that_turns_off_its_own_wifi_still_finishes() {
     test.send(networks(&[]));
     assert_eq!(test.notes(), ["back", "saved", "back"]);
 }
+
+#[test]
+fn a_special_key_runs_its_own_rules_each_time_it_is_pressed() {
+    let key = |id: &str| json!({ "type": "special-key", "key": id });
+    let mut test = Test::new(json!([
+        rule("Star", key("star"), json!([note("star")])),
+        rule("Rate", key("refresh-rate"), json!([note("rate")])),
+        {
+            "name": "Plugged", "match": "all",
+            "triggers": [key("star"), on("charger-disconnected")],
+            "steps": [note("battery")]
+        },
+    ]));
+    test.send(Message::KeyPressed("menu"));
+    assert!(test.notes().is_empty());
+    for _ in 0..30 {
+        test.send(Message::KeyPressed("star"));
+    }
+    assert_eq!(test.notes(), vec!["star"; 30]);
+    assert_eq!(test.last().cause, "special-key");
+    test.send(Message::KeyPressed("refresh-rate"));
+    assert_eq!(test.notes()[30], "rate");
+}
+
+#[test]
+fn special_keys_do_nothing_while_the_screen_is_locked() {
+    let key = json!({ "type": "special-key", "key": "star" });
+    let mut test = Test::new(json!([rule("Star", key, json!([note("star")]))]));
+    test.send(locked(true));
+    test.send(Message::KeyPressed("star"));
+    assert!(test.notes().is_empty());
+    test.send(locked(false));
+    test.send(Message::KeyPressed("star"));
+    assert_eq!(test.notes(), ["star"]);
+}

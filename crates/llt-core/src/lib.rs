@@ -10,6 +10,7 @@ mod machine;
 pub mod macros;
 pub mod names;
 mod sensors;
+pub mod special_keys;
 mod status;
 pub mod store;
 mod sysfs;

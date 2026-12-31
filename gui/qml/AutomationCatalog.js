@@ -45,6 +45,7 @@ const triggers = [
             "user-active": { icon: "user-available-symbolic", about: qsTr("When you come back after at least 10 seconds.") },
             "sleep": { icon: "system-suspend", about: qsTr("Before the laptop goes to sleep. There are 5 seconds for all steps.") },
             "resume": { icon: "media-playback-start", about: qsTr("A few seconds after the laptop wakes up.") },
+            "special-key": { icon: "input-keyboard-symbolic", about: qsTr("When you press the star key or another extra key, unless the screen is locked.") },
             "lid-opened": { icon: "computer-laptop-symbolic", about: qsTr("When you open the lid.") },
             "lid-closed": { icon: "computer-laptop-symbolic", about: qsTr("When you close the lid.") }
         }

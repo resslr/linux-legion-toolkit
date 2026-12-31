@@ -9,6 +9,7 @@ authors.workspace = true
 
 [dependencies]
 blocking.workspace = true
+evdev.workspace = true
 llt-core.workspace = true
 futures-util.workspace = true
 rustix.workspace = true

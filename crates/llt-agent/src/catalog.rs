@@ -1,6 +1,8 @@
 use std::path::Path;
 
-use llt_core::{Error, FeatureId, battery, custom::NO_CUSTOM_MODE, features, lighting};
+use llt_core::{
+    Error, FeatureId, battery, custom::NO_CUSTOM_MODE, features, lighting, special_keys,
+};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -188,6 +190,7 @@ async fn trigger_choices(
             missing("display connector")
         }
         "custom-preset" => always_possible(preset_choices(laptop).await),
+        "special-key" => key_choices(laptop),
         kind if retired::contains(kind) => Err(Missing::for_good(retired::REASON)),
         "user-inactive" | "user-active" => desktop(|support| &support.idle),
         "displays-on" | "displays-off" => desktop(|support| &support.displays),
@@ -254,6 +257,17 @@ async fn logo_choices(laptop: &Laptop) -> Choices {
     } else {
         Err(Missing::for_good("This laptop has no light on the lid."))
     }
+}
+
+fn key_choices(laptop: &Laptop) -> Choices {
+    let keys = special_keys::offered(&laptop.sys);
+    if keys.is_empty() {
+        return Err(Missing::for_good("No special keys were found."));
+    }
+    let shown = keys
+        .iter()
+        .map(|key| choice(key.id, key.label.into(), None));
+    Ok(Some(shown.collect()))
 }
 
 fn place() -> Option<sun::Place> {

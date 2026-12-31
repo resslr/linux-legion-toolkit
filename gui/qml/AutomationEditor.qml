@@ -60,6 +60,12 @@ ColumnLayout {
             if (root.usesDevices)
                 root.automation.loadCatalog()
         }
+
+        function onSpecialKeyPressed(key) {
+            const triggers = AutomationLabels.withPressedKey(root.draft?.triggers ?? [], key, root.automation.catalog)
+            if (triggers && !root.automation.busy)
+                root.change({ triggers: triggers })
+        }
     }
 
     spacing: Kirigami.Units.largeSpacing

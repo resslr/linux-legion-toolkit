@@ -2,6 +2,7 @@ mod desktop_light;
 mod gpu;
 mod login;
 mod power_service;
+mod special_keys;
 mod watch;
 
 use std::{
@@ -185,6 +186,9 @@ impl Toolkit {
 
     #[zbus(signal)]
     async fn preset_changed(emitter: &SignalEmitter<'_>, name: &str) -> zbus::Result<()>;
+
+    #[zbus(signal)]
+    async fn special_key_pressed(emitter: &SignalEmitter<'_>, key: &str) -> zbus::Result<()>;
 
     async fn get_status(&self) -> fdo::Result<String> {
         let status = self
@@ -536,6 +540,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             watch::power_mode(hardware, emitter, Reaction::AnnounceOnly);
             return std::future::pending().await;
         }
+        special_keys::watch(Arc::clone(&hardware), emitter.clone());
         watch::power_mode(Arc::clone(&hardware), emitter, Reaction::KeepPresetApplied);
         watch::battery(Arc::clone(&hardware));
         gpu::restore(Arc::clone(&hardware));

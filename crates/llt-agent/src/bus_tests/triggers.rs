@@ -354,6 +354,49 @@ fn the_present_state_counts_at_login() {
 }
 
 #[test]
+fn special_keys_only_work_for_the_user_in_front_of_the_laptop() {
+    zbus::block_on(async {
+        let world = World::new().await;
+        world.write("sys/class/input/input23/name", "Ideapad extra buttons");
+        let keys = "100000000000 0 0 0 0 0";
+        world.write("sys/class/input/input23/capabilities/key", keys);
+        let laptop = world.laptop().await;
+        let session = laptop.session.clone();
+        let watch = serve(&session, Arc::clone(&laptop), world.file(), true);
+        let watch = watch.await.unwrap();
+        let test = async {
+            let agent = AgentProxy::new(&world.client).await.unwrap();
+            let mut runs = agent.receive_run_changed().await.unwrap();
+            let catalog = parsed(agent.get_catalog().await);
+            let entries = catalog["triggers"].as_array().unwrap();
+            let entry = entries.iter().find(|e| e["type"] == "special-key").unwrap();
+            let shown = json!([{ "value": "star", "label": "Star key", "blocked": null }]);
+            assert_eq!(entry["fields"][0]["choices"], shown);
+
+            let star = rule(json!({ "type": "special-key", "key": "star" }));
+            let text = rules(json!([star, rule(on("screen-locked"))]));
+            agent.save_rules(&text).await.unwrap();
+            let toolkit = SignalEmitter::new(&world.fakes, TOOLKIT_PATH).unwrap();
+            toolkit.special_key_pressed("star").await.unwrap();
+            assert_eq!(finished(&mut runs, "special-key").await["state"], "done");
+
+            world.change_session(|session| session.active = false).await;
+            while laptop.in_foreground.load(Ordering::Relaxed) {
+                blocking::unblock(|| std::thread::sleep(Duration::from_millis(5))).await;
+            }
+            toolkit.special_key_pressed("star").await.unwrap();
+            toolkit.special_key_pressed("unknown").await.unwrap();
+            world.change_session(|session| session.locked = true).await;
+            finished(&mut runs, "screen-locked").await;
+            let seen = parsed(agent.get_runs().await);
+            let of_keys = |run: &&Value| run["rule"] == "special-key";
+            assert_eq!(seen.as_array().unwrap().iter().filter(of_keys).count(), 1);
+        };
+        alongside(watch, test).await;
+    });
+}
+
+#[test]
 fn the_app_reads_and_changes_the_built_in_display() {
     zbus::block_on(async {
         let mut around = Surroundings::new().await;

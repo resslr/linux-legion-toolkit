@@ -121,6 +121,9 @@ impl FakeToolkit {
     #[zbus(signal)]
     async fn preset_changed(emitter: &SignalEmitter<'_>, name: &str) -> zbus::Result<()>;
 
+    #[zbus(signal)]
+    async fn special_key_pressed(emitter: &SignalEmitter<'_>, key: &str) -> zbus::Result<()>;
+
     fn set_feature(&self, name: &str, value: &str) -> fdo::Result<()> {
         self.note(format!("{name}={value}"));
         let kernel = match value {

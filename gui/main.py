@@ -298,6 +298,7 @@ def main():
     tray = Tray(backend, labels, application_icon(), parent=app)
     notifier = Notifier(backend, labels, window.is_open, tray.show_message, app)
     notifier.listen(bus)
+    backend.automation.listen_to_keys(bus)
 
     def keeps_running():
         if options.background and backend.autostart.enabled:

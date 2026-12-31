@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use llt_core::FeatureId;
+use llt_core::{FeatureId, special_keys};
 
 use crate::{
     clock::LocalTime,
@@ -33,6 +33,7 @@ pub enum Happening {
     Moment(Moment),
     Minute(LocalTime),
     Period(u32),
+    Key(&'static str),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -59,6 +60,7 @@ pub enum Trigger {
     DisplaysOn(bool),
     Hdr(bool),
     PresetInUse(String),
+    SpecialKey(String),
     Retired,
 }
 
@@ -66,7 +68,7 @@ impl Trigger {
     pub fn is_moment(&self) -> bool {
         matches!(
             self,
-            Self::Moment(_) | Self::Time { .. } | Self::Periodic(_)
+            Self::Moment(_) | Self::Time { .. } | Self::Periodic(_) | Self::SpecialKey(_)
         )
     }
 
@@ -102,7 +104,9 @@ impl Trigger {
             Self::Hdr(on) => world.hdr.map(|now| now == *on),
             Self::PresetInUse(preset) => world.preset_in_use(preset),
             Self::Retired => None,
-            Self::Time { .. } | Self::Moment(_) | Self::Periodic(_) => Some(false),
+            Self::Time { .. } | Self::Moment(_) | Self::Periodic(_) | Self::SpecialKey(_) => {
+                Some(false)
+            }
         }
     }
 
@@ -111,6 +115,7 @@ impl Trigger {
             (Self::Moment(wanted), Happening::Moment(moment)) => *wanted == moment,
             (Self::Time { .. }, Happening::Minute(now)) => self.is_at(now) == Some(true),
             (Self::Periodic(period), Happening::Period(passed)) => *period == passed,
+            (Self::SpecialKey(wanted), Happening::Key(pressed)) => wanted == pressed,
             (_, Happening::Change) => {
                 self.holds(before) == Some(false) && self.holds(after) == Some(true)
             }
@@ -354,6 +359,21 @@ pub fn kinds() -> Vec<Kind<Trigger>> {
         plain("startup", "On startup", Trigger::Moment(Moment::Startup)),
         plain("sleep", "Before sleep", Trigger::Moment(Moment::Sleep)),
         plain("resume", "On resume", Trigger::Moment(Moment::Resume)),
+        Kind::new(
+            "special-key",
+            "When special key is pressed",
+            vec![Field::new(
+                "key",
+                "Special key",
+                Input::Choice {
+                    known: special_keys::KEYS
+                        .iter()
+                        .map(|key| (key.id, key.label))
+                        .collect(),
+                },
+            )],
+            |item| Trigger::SpecialKey(item.text("key")),
+        ),
         plain("lid-opened", "Lid opened", Trigger::LidClosed(false)),
         plain("lid-closed", "Lid closed", Trigger::LidClosed(true)),
         plain("screen-locked", "Session locked", Trigger::Locked(true)),

@@ -2,6 +2,7 @@ import json
 import unittest
 
 from display import Display
+from test_labels import labels
 from test_pages import PageTest, setUpModule
 
 FAILED = "org.freedesktop.DBus.Error.Failed"
@@ -127,6 +128,26 @@ class DashboardTest(PageTest):
         self.backend.display.setFeature("hdr", "on")
         self.backend.fail(FAILED, "HDR did not turn on.")
         self.assertEqual(self.backend._get("notice"), "HDR did not turn on.")
+
+
+class PressedKeyTest(unittest.TestCase):
+    CATALOG = {
+        "triggers": [
+            {"type": "special-key", "fields": [{"id": "key", "choices": [{"value": "star"}, {"value": "menu"}]}]}
+        ]
+    }
+
+    def pressed(self, key, *triggers):
+        call = f"withPressedKey({json.dumps(triggers)}, {json.dumps(key)}, {json.dumps(self.CATALOG)})"
+        return labels(call, "AutomationLabels.js")
+
+    def test_a_pressed_key_is_chosen_where_one_is_wanted(self):
+        star, menu = ({"type": "special-key", "key": key} for key in ("star", "menu"))
+        lid = {"type": "lid-opened"}
+        self.assertEqual(self.pressed("menu", star, lid), [menu, lid])
+        self.assertEqual(self.pressed("menu", star, star), [star, menu])
+        for key, triggers in (("star", [star]), ("other", [star]), ("menu", [lid])):
+            self.assertIsNone(self.pressed(key, *triggers))
 
 
 if __name__ == "__main__":

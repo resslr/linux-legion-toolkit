@@ -8,6 +8,7 @@ use futures_util::{
     future::ready,
     stream::{BoxStream, select_all},
 };
+use llt_core::special_keys;
 use rustix::{
     fd::OwnedFd,
     io::Errno,
@@ -130,6 +131,16 @@ impl Watch {
             Some(Message::PresetChanged(name))
         });
         self.streams.push(presets.filter_map(ready).boxed());
+        let laptop = Arc::clone(&self.laptop);
+        let keys = service
+            .receive_special_key_pressed()
+            .await?
+            .map(move |signal| {
+                let key = special_keys::with_id(signal.args().ok()?.key)?;
+                laptop.check_foreground().ok()?;
+                Some(Message::KeyPressed(key.id))
+            });
+        self.streams.push(keys.filter_map(ready).boxed());
         Ok(())
     }
 

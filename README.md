@@ -23,6 +23,7 @@
 - **Macro**: number pad keys that play recorded keys, clicks and pointer movements.
 - **Keyboard, touchpad and startup**: Fn Lock, Touchpad Lock, Always on USB and Flip To Start.
 - **Display**: refresh rate, resolution, scaling and HDR, and turning the displays off.
+- **Special keys**: the star key and other extra keys can start your actions.
 - **Camera**: disconnect the built-in camera, by hand or with an action.
 - **Tray icon and command line**: change modes without opening the window, or with `llt`.
 

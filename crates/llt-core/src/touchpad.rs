@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use crate::{
     Result, Sysfs,
     features::{OFF_ON, State},
+    sysfs::is_set,
 };
 
 const INPUTS: &str = "class/input";
@@ -62,15 +63,6 @@ fn senses(sys: &Sysfs, dir: &Path) -> bool {
         && has("capabilities/key", FINGER)
         && !has("capabilities/key", PEN)
         && !has("properties", TOUCHES_THE_PICTURE)
-}
-
-fn is_set(words: &str, bit: usize) -> bool {
-    words
-        .split_whitespace()
-        .rev()
-        .nth(bit / 64)
-        .and_then(|word| u64::from_str_radix(word, 16).ok())
-        .is_some_and(|word| word >> (bit % 64) & 1 == 1)
 }
 
 #[cfg(test)]

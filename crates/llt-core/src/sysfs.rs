@@ -98,3 +98,12 @@ impl Sysfs {
         }
     }
 }
+
+pub(crate) fn is_set(words: &str, bit: usize) -> bool {
+    words
+        .split_whitespace()
+        .rev()
+        .nth(bit / 64)
+        .and_then(|word| u64::from_str_radix(word, 16).ok())
+        .is_some_and(|word| word >> (bit % 64) & 1 == 1)
+}
