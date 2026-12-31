@@ -411,7 +411,11 @@ impl Input {
         let values: &[&'static str] = match id {
             FeatureId::PowerMode => &POWER_MODES,
             FeatureId::Battery => &BATTERY_MODES,
-            FeatureId::AlwaysOnUsb | FeatureId::FnLock | FeatureId::Camera => &OFF_ON,
+            FeatureId::AlwaysOnUsb
+            | FeatureId::FlipToStart
+            | FeatureId::FnLock
+            | FeatureId::TouchpadLock
+            | FeatureId::Camera => &OFF_ON,
             FeatureId::WhiteKeyboardBacklight => &WHITE_LEVELS,
         };
         let known = values

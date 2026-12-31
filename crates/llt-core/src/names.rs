@@ -8,7 +8,9 @@ pub fn feature(id: FeatureId) -> &'static str {
         FeatureId::PowerMode => "Power Mode",
         FeatureId::Battery => "Battery Mode",
         FeatureId::AlwaysOnUsb => "Always on USB",
+        FeatureId::FlipToStart => "Flip To Start",
         FeatureId::FnLock => "Fn Lock",
+        FeatureId::TouchpadLock => "Touchpad Lock",
         FeatureId::Camera => "Camera",
         FeatureId::WhiteKeyboardBacklight => "Keyboard backlight",
     }

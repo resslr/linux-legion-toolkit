@@ -25,7 +25,9 @@ const features = {
     "power-mode": qsTr("Power Mode"),
     "battery": qsTr("Battery Mode"),
     "always-on-usb": qsTr("Always on USB"),
+    "flip-to-start": qsTr("Flip To Start"),
     "fn-lock": qsTr("Fn Lock"),
+    "touchpad-lock": qsTr("Touchpad Lock"),
     "camera": qsTr("Camera"),
     "white-keyboard-backlight": qsTr("Keyboard backlight")
 }

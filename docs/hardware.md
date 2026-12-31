@@ -93,6 +93,25 @@ How `lltd` talks to the laptop, and what was learned about Lenovo's firmware and
 - It is a convenience and no protection from programs of the user, because they may ask `lltd` to
   turn it on again without a password, like every other setting.
 
+## Touchpad Lock
+
+- The switch is `inhibited` of the input device in `/sys/class/input`, part of Linux since 5.11. The
+  kernel then sends nothing from the touchpad, on every desktop. LLT asks the firmware or Windows.
+- A touchpad counts as built in if it is on an internal bus such as I2C, so one on USB or Bluetooth is
+  never locked. It is told from pens and touchscreens by the same capabilities udev looks at.
+- Nothing is stored, so the touchpad works again after a restart.
+
+## Flip To Start
+
+- The switch is the first byte of the UEFI variable `FBSWIF`, as in LLT. Linux shows it in `efivarfs`,
+  with four bytes of attributes before it. If the length, the attributes or the value differ from what
+  is known, nothing is written.
+- LLT prefers the firmware's feature `0x00030000` where it exists, as on the 83KY, and no Linux driver
+  offers that. The 83KY has the variable too, but whether its firmware follows it is not confirmed.
+- The kernel protects such variables with the immutable flag. `lltd` has `CAP_LINUX_IMMUTABLE` only to
+  lift it for one write and sets it again. It does not write a value that is already there, because the
+  variable is in the flash memory of the mainboard.
+
 ## Battery
 
 - Battery values that no driver reports are left out. Power is positive while charging.

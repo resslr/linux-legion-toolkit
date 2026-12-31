@@ -21,7 +21,7 @@
 - **Discrete GPU**: what keeps the NVIDIA GPU awake, and overclocking.
 - **Automation**: actions that run by themselves, for example Quiet when you unplug the charger.
 - **Macro**: number pad keys that play recorded keys, clicks and pointer movements.
-- **Keyboard and USB**: Fn Lock and Always on USB.
+- **Keyboard, touchpad and startup**: Fn Lock, Touchpad Lock, Always on USB and Flip To Start.
 - **Camera**: disconnect the built-in camera, by hand or with an action.
 - **Tray icon and command line**: change modes without opening the window, or with `llt`.
 
@@ -39,7 +39,7 @@ It only uses drivers that are part of Linux and hides settings that your laptop 
 | Legion 7 16IAX10 (83KY) | Tested |
 | Other Legion laptops | Not tested. What works depends on the laptop and its kernel |
 
-Even on the tested laptop, overclocking has not been confirmed yet. Keyboards with
+Even on the tested laptop, overclocking and Flip To Start have not been confirmed yet. Keyboards with
 4 zones and white backlights have only been tested without the hardware.
 
 If you try another model, open Settings in the app and choose "Create report". It helps to add your

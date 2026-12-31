@@ -221,6 +221,82 @@ fn the_camera_switch_only_touches_built_in_cameras() {
     assert!(unsupported());
 }
 
+fn add_touchpad(fake: &Fake, name: &str, bus: &str, keys: &str, properties: &str) -> String {
+    let dir = format!("class/input/{name}");
+    for (file, text) in [
+        ("id/bustype", bus),
+        ("capabilities/key", keys),
+        ("capabilities/abs", "2e0800000000003"),
+        ("properties", properties),
+        ("inhibited", "0"),
+    ] {
+        fake.set(&format!("{dir}/{file}"), text);
+    }
+    format!("{dir}/inhibited")
+}
+
+#[test]
+fn the_touchpad_lock_only_touches_built_in_touchpads() {
+    const TOUCHPAD: &str = "e520 10000 0 0 0 0";
+    const PEN_TABLET: &str = "e521 10000 0 0 0 0";
+    let (fake, id) = (Fake::full(), FeatureId::TouchpadLock);
+    let others = [
+        add_touchpad(&fake, "input1", "0003", TOUCHPAD, "5"),
+        add_touchpad(&fake, "input2", "0005", TOUCHPAD, "5"),
+        add_touchpad(&fake, "input3", "0018", TOUCHPAD, "2"),
+        add_touchpad(&fake, "input4", "0018", PEN_TABLET, "5"),
+        add_touchpad(&fake, "input5", "0018", "30000 0 0 0 0", "0"),
+    ];
+    assert!(matches!(
+        features::set(&fake.sys(), id, "on"),
+        Err(Error::Unsupported(_))
+    ));
+    let own = add_touchpad(&fake, "input6", "0018", TOUCHPAD, "5");
+    for (value, raw) in [("on", "1"), ("off", "0"), ("on", "1")] {
+        features::set(&fake.sys(), id, value).unwrap();
+        assert_eq!(
+            (fake.get(&own).as_str(), fake.value(id)),
+            (raw, value.into())
+        );
+    }
+    assert!(others.iter().all(|other| fake.get(other) == "0\n"));
+}
+
+#[test]
+fn flip_to_start_only_changes_its_own_byte() {
+    let (fake, id) = (Fake::full(), FeatureId::FlipToStart);
+    let variable = "firmware/efi/efivars/FBSWIF-d743491e-f484-4952-a87d-8d5dd189b70c";
+    let path = fake.0.path().join(variable);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    assert!(matches!(
+        features::set(&fake.sys(), id, "on"),
+        Err(Error::Unsupported(_))
+    ));
+    fs::write(&path, [7, 0, 0, 0, 1, 9, 0, 0]).unwrap();
+    assert_eq!(fake.value(id), "on");
+    fake.lock(variable);
+    features::set(&fake.sys(), id, "on").unwrap();
+    assert!(features::set(&fake.sys(), id, "off").is_err());
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+    features::set(&fake.sys(), id, "off").unwrap();
+    assert_eq!(fs::read(&path).unwrap(), [7, 0, 0, 0, 0, 9, 0, 0]);
+    assert_eq!(fake.value(id), "off");
+
+    for unknown in [
+        &[7, 0, 0, 0, 2, 0, 0, 0][..],
+        &[6, 0, 0, 0, 1, 0, 0, 0],
+        &[7, 0, 0, 0, 1],
+        &[],
+    ] {
+        fs::write(&path, unknown).unwrap();
+        assert!(matches!(
+            features::set(&fake.sys(), id, "on"),
+            Err(Error::Parse { .. })
+        ));
+        assert_eq!(fs::read(&path).unwrap(), unknown);
+    }
+}
+
 #[test]
 fn the_white_backlight_has_the_levels_of_the_driver() {
     let id = FeatureId::WhiteKeyboardBacklight;

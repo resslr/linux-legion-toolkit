@@ -7,7 +7,7 @@ ScrollPage {
     id: root
 
     readonly property var battery: backend.battery
-    readonly property var powerFeatures: ["power-mode", "battery", "always-on-usb"]
+    readonly property var powerFeatures: ["power-mode", "battery", "always-on-usb", "flip-to-start"]
 
     function has(...names) {
         return names.some(name => backend.features[name] !== undefined)
@@ -123,15 +123,28 @@ ScrollPage {
             title: Labels.featureName(feature)
             summary: qsTr("Charge USB devices while the laptop is off, asleep or hibernated.")
         }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            visible: root.has("flip-to-start") && root.has("power-mode", "battery", "always-on-usb")
+        }
+
+        ToggleRow {
+            backend: root.backend
+            feature: "flip-to-start"
+            icon: "computer-laptop-symbolic"
+            title: Labels.featureName(feature)
+            summary: qsTr("Turn on the laptop when you open the lid.")
+        }
     }
 
     SectionTitle {
         text: qsTr("Input")
-        visible: root.has("fn-lock", "camera")
+        visible: root.has("fn-lock", "touchpad-lock", "camera")
     }
 
     Group {
-        visible: root.has("fn-lock", "camera")
+        visible: root.has("fn-lock", "touchpad-lock", "camera")
 
         ToggleRow {
             backend: root.backend
@@ -143,7 +156,20 @@ ScrollPage {
 
         Kirigami.Separator {
             Layout.fillWidth: true
-            visible: root.has("camera") && root.has("fn-lock")
+            visible: root.has("touchpad-lock") && root.has("fn-lock")
+        }
+
+        ToggleRow {
+            backend: root.backend
+            feature: "touchpad-lock"
+            icon: "input-touchpad-symbolic"
+            title: Labels.featureName(feature)
+            summary: qsTr("Turns the built-in touchpad off until you restart. You need a mouse or the keyboard to turn it back on.")
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            visible: root.has("camera") && root.has("fn-lock", "touchpad-lock")
         }
 
         ToggleRow {

@@ -8,7 +8,7 @@ use std::{
 
 use serde::Serialize;
 
-use crate::{Error, Result, Sysfs, battery, camera, white_backlight};
+use crate::{Error, Result, Sysfs, battery, camera, flip_to_start, touchpad, white_backlight};
 
 pub(crate) const IDEAPAD: &str = "bus/platform/drivers/ideapad_acpi/VPC2004:00";
 pub(crate) const OFF_ON: [&str; 2] = ["off", "on"];
@@ -47,17 +47,21 @@ pub enum FeatureId {
     PowerMode,
     Battery,
     AlwaysOnUsb,
+    FlipToStart,
     FnLock,
+    TouchpadLock,
     Camera,
     WhiteKeyboardBacklight,
 }
 
 impl FeatureId {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::PowerMode,
         Self::Battery,
         Self::AlwaysOnUsb,
+        Self::FlipToStart,
         Self::FnLock,
+        Self::TouchpadLock,
         Self::Camera,
         Self::WhiteKeyboardBacklight,
     ];
@@ -67,7 +71,9 @@ impl FeatureId {
             Self::PowerMode => "power-mode",
             Self::Battery => "battery",
             Self::AlwaysOnUsb => "always-on-usb",
+            Self::FlipToStart => "flip-to-start",
             Self::FnLock => "fn-lock",
+            Self::TouchpadLock => "touchpad-lock",
             Self::Camera => "camera",
             Self::WhiteKeyboardBacklight => "white-keyboard-backlight",
         }
@@ -117,7 +123,9 @@ pub fn read(sys: &Sysfs, id: FeatureId) -> Result<Feature> {
         FeatureId::PowerMode => power_mode(sys)?,
         FeatureId::Battery => charge_type(sys)?,
         FeatureId::AlwaysOnUsb => ALWAYS_ON_USB.read(sys)?,
+        FeatureId::FlipToStart => flip_to_start::read(sys)?,
         FeatureId::FnLock => FN_LOCK.read(sys)?,
+        FeatureId::TouchpadLock => touchpad::read(sys)?,
         FeatureId::Camera => camera::read(sys)?,
         FeatureId::WhiteKeyboardBacklight => white_backlight::read(sys)?,
     };
@@ -166,7 +174,9 @@ pub fn set_through(
             sys.write(dir.join("charge_types"), kernel)?;
         }
         FeatureId::AlwaysOnUsb => ALWAYS_ON_USB.write(sys, value)?,
+        FeatureId::FlipToStart => flip_to_start::write(sys, value)?,
         FeatureId::FnLock => FN_LOCK.write(sys, value)?,
+        FeatureId::TouchpadLock => touchpad::write(sys, value)?,
         FeatureId::Camera => camera::write(sys, value)?,
         FeatureId::WhiteKeyboardBacklight => white_backlight::write(sys, value, ask_desktop)?,
     }

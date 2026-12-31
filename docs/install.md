@@ -133,8 +133,7 @@ Quit the app first. Your presets and actions are kept.
 ### From 0.1.1 or older
 
 Newer versions no longer use the driver `legion_laptop`. Fan curves, GPU Working Mode, Windows Key
-Lock, Touchpad Lock, the lid logo, port lights, Instant Boot, Flip To Start, Over Drive and the warning
-about weak chargers are gone.
+Lock, the lid logo, port lights, Instant Boot, Over Drive and the warning about weak chargers are gone.
 
 - If Custom Mode is on, choose Quiet, Balance or Performance before you update, so the old version
   gives back Lenovo's fan curve. The installer stops if a curve of yours is still in use.

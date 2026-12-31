@@ -2,6 +2,7 @@ pub mod battery;
 mod camera;
 pub mod custom;
 pub mod features;
+mod flip_to_start;
 pub mod gpu;
 pub mod gpu_clocks;
 pub mod lighting;
@@ -12,6 +13,7 @@ mod sensors;
 mod status;
 pub mod store;
 mod sysfs;
+mod touchpad;
 mod tuning;
 pub mod white_backlight;
 

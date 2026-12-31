@@ -15,12 +15,10 @@ const TRIGGERS: [(&str, &str, Option<&str>); 2] = [
     ("gpu-mode", "When GPU Working Mode is changed", Some("mode")),
 ];
 
-const STEPS: [(&str, &str); 7] = [
+const STEPS: [(&str, &str); 5] = [
     ("instant-boot", "Instant Boot"),
-    ("flip-to-start", "Flip To Start"),
     ("over-drive", "Over Drive"),
     ("win-key", "Windows Key Lock"),
-    ("touchpad-lock", "Touchpad Lock"),
     ("panel-logo-backlight", "Panel logo backlight"),
     ("ports-backlight", "Ports backlight"),
 ];

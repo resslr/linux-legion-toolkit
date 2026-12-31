@@ -79,7 +79,8 @@ const steps = [
             "custom-preset": { icon: "document-properties", about: qsTr("Turns on Custom Mode with the preset you choose.") },
             "cycle-custom-preset": { icon: "media-playlist-repeat", about: qsTr("Switches to your next Custom Mode preset. If Custom Mode is off, it stays off.") },
             "battery": { icon: "battery-good", about: qsTr("Chooses how the battery is charged.") },
-            "always-on-usb": { icon: "drive-removable-media-usb-symbolic", about: qsTr("Whether USB devices are charged while the laptop is off or asleep.") }
+            "always-on-usb": { icon: "drive-removable-media-usb-symbolic", about: qsTr("Whether USB devices are charged while the laptop is off or asleep.") },
+            "flip-to-start": { icon: "computer-laptop-symbolic", about: qsTr("Whether the laptop turns on when you open the lid.") }
         }
     },
     {
@@ -117,6 +118,7 @@ const steps = [
             "rgb-keyboard-preset": { icon: "input-keyboard-symbolic", about: qsTr("Switches to a preset of the Lighting page, or turns the light off.") },
             "white-keyboard-backlight": { icon: "input-keyboard-symbolic", about: qsTr("Turns the light of the keyboard on or off, or sets how bright it is.") },
             "fn-lock": { icon: "input-keyboard-symbolic", about: qsTr("Whether F1 to F12 use their second function without holding Fn.") },
+            "touchpad-lock": { icon: "input-touchpad-symbolic", about: qsTr("Whether the built-in touchpad is disabled.") },
             "camera": { icon: "camera-web-symbolic", about: qsTr("Connects or disconnects the built-in camera. Apps that use it lose the picture.") }
         }
     },
