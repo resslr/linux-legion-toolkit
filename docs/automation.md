@@ -128,6 +128,9 @@ Automation runs in `llt-agent`, a service of the logged-in user.
 - Changes concern only the built-in display, only what it offers, and are read back. As in LLT,
   resolutions below 1000 pixels are left out. A scale must leave 600 pixels in height, which gives the
   choices Windows has; a smaller resolution lowers the scale with it, so the desktop stays usable.
+- The dashboard uses the same code through `GetDisplay`, `SetDisplay` and `TurnOffDisplays` of the agent
+  (`display.rs`). It shows only settings with more than one choice.
+- "Cycle refresh rate" goes to the next higher rate and from the highest to the lowest.
 - KDE and COSMIC remember a change after the next login, because they save whatever is set. Everywhere
   else it lasts until logout, and nothing in the user's settings is overwritten.
 - HDR can be switched on Plasma and GNOME. Other desktops have no interface for it. A "Run" step can

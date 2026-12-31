@@ -322,6 +322,9 @@ trait Agent {
     fn check_rule(&self, rule: &str) -> zbus::Result<String>;
     fn get_catalog(&self) -> zbus::Result<String>;
     fn get_runs(&self) -> zbus::Result<String>;
+    fn get_display(&self) -> zbus::Result<String>;
+    fn set_display(&self, name: &str, value: &str) -> zbus::Result<()>;
+    fn turn_off_displays(&self) -> zbus::Result<()>;
     #[zbus(signal)]
     fn run_changed(&self, run: String) -> zbus::Result<()>;
 }

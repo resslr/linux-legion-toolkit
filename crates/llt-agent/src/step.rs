@@ -32,6 +32,7 @@ pub enum Step {
     RgbPreset(u32),
     ScreenBrightness(u32),
     RefreshRate(u32),
+    CycleRefreshRate,
     Desktop(DesktopStep),
     Notification(String),
     Delay(Duration),
@@ -210,6 +211,9 @@ pub fn kinds() -> Vec<Kind<Step>> {
             number("hertz", "Refresh rate", 1, 1000, "Hz", 60),
             |item| Step::RefreshRate(item.number("hertz")),
         ),
+        Kind::new("cycle-refresh-rate", "Cycle refresh rate", vec![], |_| {
+            Step::CycleRefreshRate
+        }),
     ]);
     kinds.extend(desktop_step::kinds());
     kinds.extend([

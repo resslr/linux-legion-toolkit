@@ -225,6 +225,10 @@ async fn step_choices(laptop: &Laptop, kind: &str) -> Choices {
                     .collect(),
             ))
         }
+        "cycle-refresh-rate" => {
+            laptop.built_in_display(BuiltIn::refresh_rates).await?;
+            Ok(None)
+        }
         "macro" => Ok(Some(macro_choices(laptop))),
         id if retired::contains(id) => Err(Missing::for_good(retired::REASON)),
         id => match id.parse() {

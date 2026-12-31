@@ -213,6 +213,10 @@ impl Laptop {
                     .await
                     .map(|()| None)
             }
+            Step::CycleRefreshRate => self
+                .built_in_display(BuiltIn::cycle_refresh_rate)
+                .await
+                .map(Some),
             Step::Desktop(step) => step.carry_out(self).await,
             Step::Notification(text) => desktop::notify(&self.session, text).await.map(|()| None),
             Step::Program(command) => programs::start(&self.session, command).await.map(|()| None),

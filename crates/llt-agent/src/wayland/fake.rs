@@ -63,6 +63,13 @@ impl Compositor {
         )
     }
 
+    pub fn with_heads(folder: &Path) -> Self {
+        Self::offering(
+            folder,
+            &[(SEAT, 9), (IDLE, 2), (POWER, 1), (OUTPUT, 4), (HEADS, 4)],
+        )
+    }
+
     pub fn offering(folder: &Path, globals: &'static [(&'static str, u32)]) -> Self {
         let socket = folder.join("wayland-test");
         let _ = std::fs::remove_file(&socket);

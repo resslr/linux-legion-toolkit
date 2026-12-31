@@ -7,6 +7,7 @@ mod closing;
 mod connectors;
 mod desktop;
 mod desktop_step;
+mod display;
 mod engine;
 mod file;
 mod host;

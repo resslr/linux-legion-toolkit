@@ -100,6 +100,31 @@ fn a_variable_refresh_rate_stays_variable_where_possible() {
 }
 
 #[test]
+fn the_next_refresh_rate_comes_after_the_highest_the_lowest() {
+    let size = (2560, 1600);
+    let modes = vec![
+        mode("240", size, 239.99, &[]),
+        mode("60", size, 60.0, &[]),
+        mode("165", size, 165.0, &[]),
+        mode("small", (1920, 1200), 90.0, &[]),
+    ];
+    let (display, _) = display(modes, Some(1.0));
+    for hertz in [60, 165, 240, 60] {
+        assert_eq!(
+            display.cycle_refresh_rate().unwrap(),
+            format!("The built-in display runs at {hertz} Hz.")
+        );
+    }
+}
+
+#[test]
+fn a_single_refresh_rate_stays() {
+    let (display, changes) = display(vec![mode("a", (1920, 1080), 60.0, &[])], None);
+    assert!(display.cycle_refresh_rate().unwrap().contains("only one"));
+    assert!(changes.lock().unwrap().is_empty());
+}
+
+#[test]
 fn a_refresh_rate_never_changes_a_scale_the_user_chose() {
     let size = (1920, 1080);
     let modes = vec![mode("a", size, 144.0, &[]), mode("b", size, 60.0, &[])];

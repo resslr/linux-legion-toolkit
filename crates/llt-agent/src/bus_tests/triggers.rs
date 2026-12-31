@@ -352,3 +352,58 @@ fn the_present_state_counts_at_login() {
         alongside(watch, test).await;
     });
 }
+
+#[test]
+fn the_app_reads_and_changes_the_built_in_display() {
+    zbus::block_on(async {
+        let mut around = Surroundings::new().await;
+        around.compositor = Compositor::with_heads(around.world.folder.path());
+        let watch = around.agent().await;
+        let test = async {
+            let agent = AgentProxy::new(&around.world.client).await.unwrap();
+            let values = async || {
+                let shown = parsed(agent.get_display().await);
+                assert_eq!(shown["turns_off"], true);
+                assert_eq!(shown["problem"], json!(null));
+                let features = shown["features"].as_array().unwrap().clone();
+                let set = features
+                    .iter()
+                    .map(|f| f["value"].as_str().unwrap().to_owned());
+                (features[0].clone(), set.collect::<Vec<_>>())
+            };
+            let (rate, before) = values().await;
+            assert_eq!(rate["id"], "refresh-rate");
+            let mut choices = rate["choices"].as_array().unwrap().iter();
+            let other = choices.find(|c| c["value"] != rate["value"]).unwrap();
+            let other = other["value"].as_str().unwrap();
+            agent.set_display("refresh-rate", other).await.unwrap();
+            agent.set_display("dpi", "125").await.unwrap();
+            let (_, after) = values().await;
+            assert_ne!(before, after);
+            assert_eq!(after, [other, "125"]);
+
+            let problem = agent.set_display("refresh-rate", "7").await.unwrap_err();
+            assert!(problem.to_string().contains("7 Hz"), "{problem}");
+            assert!(agent.set_display("gamma", "1").await.is_err());
+        };
+        alongside(watch, test).await;
+    });
+}
+
+#[test]
+fn without_a_desktop_the_display_controls_say_why_they_are_missing() {
+    zbus::block_on(async {
+        let world = World::new().await;
+        let watch = world.agent().await;
+        let test = async {
+            let agent = AgentProxy::new(&world.client).await.unwrap();
+            let shown = parsed(agent.get_display().await);
+            let reason = "No desktop session was found.";
+            let expected = json!({ "features": [], "turns_off": false, "problem": reason });
+            assert_eq!(shown, expected);
+            let problem = agent.turn_off_displays().await.unwrap_err();
+            assert!(problem.to_string().contains(reason), "{problem}");
+        };
+        alongside(watch, test).await;
+    });
+}

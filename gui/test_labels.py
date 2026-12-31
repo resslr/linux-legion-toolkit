@@ -46,7 +46,7 @@ class NamesMatchLltTest(unittest.TestCase):
     def test_app(self):
         names = labels(
             "[].concat(...Object.values(values).map(Object.values)).concat(["
-            "...Object.values(features),"
+            "...Object.values(features), ...Object.values(displayFeatures),"
             " ...Object.values(effects), ...Object.values(sensors), ...speeds, ...directions,"
             " ...rotations, ...Object.values(limits).map(limit => limit[0]),"
             " ...Object.values(rgbPresets), ...Object.values(rgbEffects),"

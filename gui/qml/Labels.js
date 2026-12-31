@@ -32,6 +32,14 @@ const features = {
     "white-keyboard-backlight": qsTr("Keyboard backlight")
 }
 
+const displayFeatures = {
+    "refresh-rate": qsTr("Refresh rate"),
+    "resolution": qsTr("Resolution"),
+    "dpi": qsTr("DPI"),
+    "hdr": qsTr("HDR"),
+    "turn-off": qsTr("Turn off displays")
+}
+
 const effects = {
     "always": qsTr("Always"),
     "spiral-rainbow": qsTr("Spiral Rainbow"),

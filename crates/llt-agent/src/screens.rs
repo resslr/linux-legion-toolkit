@@ -221,14 +221,30 @@ impl Screen {
         self.closest(f64::from(hertz), fits)
     }
 
-    fn rates(&self) -> BTreeSet<u32> {
+    pub fn hertz(&self) -> Option<u32> {
+        self.current().map(|mode| mode.hertz.round() as u32)
+    }
+
+    pub fn size(&self) -> Option<Size> {
+        self.current().map(|mode| mode.size)
+    }
+
+    pub fn percent(&self) -> Option<u32> {
+        let scale = self.scale?;
+        SCALES
+            .into_iter()
+            .find(|percent| self.is_scaled_to(*percent))
+            .or(Some((scale * 100.0).round() as u32))
+    }
+
+    pub fn rates(&self) -> BTreeSet<u32> {
         self.same_size()
             .map(|mode| mode.hertz.round() as u32)
             .filter(|hertz| *hertz > 0)
             .collect()
     }
 
-    fn sizes(&self) -> BTreeSet<Size> {
+    pub fn sizes(&self) -> BTreeSet<Size> {
         self.modes
             .iter()
             .map(|mode| mode.size)
@@ -239,6 +255,13 @@ impl Screen {
     fn mode_with(&self, size: Size) -> Option<&Mode> {
         let hertz = self.current().map_or(0.0, |mode| mode.hertz);
         self.closest(hertz, |mode| mode.size == size && size.is_usable())
+    }
+
+    pub fn scales(&self) -> impl Iterator<Item = u32> {
+        let mode = self.current();
+        SCALES
+            .into_iter()
+            .filter(move |percent| mode.is_some_and(|mode| mode.scale_of(*percent).is_some()))
     }
 
     fn scale(&self) -> Result<f64, String> {
@@ -264,7 +287,7 @@ impl Screen {
 pub struct BuiltIn(pub Box<dyn Display>);
 
 impl BuiltIn {
-    fn read(&self) -> Result<Screen, String> {
+    pub fn read(&self) -> Result<Screen, String> {
         self.0.read()
     }
 
@@ -293,6 +316,18 @@ impl BuiltIn {
                 "The built-in display did not switch to {hertz} Hz."
             ))
         }
+    }
+
+    pub fn cycle_refresh_rate(&self) -> Result<String, String> {
+        let screen = self.read()?;
+        let (rates, now) = (screen.rates(), screen.hertz());
+        if rates.len() < 2 {
+            return Ok("The built-in display has only one refresh rate.".into());
+        }
+        let higher = rates.iter().find(|hertz| Some(**hertz) > now);
+        let next = *higher.or(rates.first()).ok_or(IS_OFF)?;
+        self.set_refresh_rate(next)?;
+        Ok(format!("The built-in display runs at {next} Hz."))
     }
 
     pub fn resolutions(&self) -> Result<Vec<Size>, String> {
@@ -331,11 +366,7 @@ impl BuiltIn {
     pub fn scales(&self) -> Result<Vec<u32>, String> {
         let screen = self.read()?;
         screen.scale()?;
-        let Some(mode) = screen.current() else {
-            return Ok(vec![]);
-        };
-        let offered = |percent: &u32| mode.scale_of(*percent).is_some();
-        Ok(SCALES.into_iter().filter(offered).collect())
+        Ok(screen.scales().collect())
     }
 
     pub fn set_scale(&self, percent: u32) -> Result<String, String> {

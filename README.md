@@ -4,7 +4,7 @@
   <p>Power modes, power limits, keyboard lighting, automation and macros<br>for Lenovo Legion laptops on Linux.</p>
 </div>
 
-![The dashboard with power mode, battery mode and input settings](docs/images/dashboard.png)
+![The dashboard with power mode, battery mode, input and display settings](docs/images/dashboard.png)
 
 > [!WARNING]
 > This is a beta. It has only been tested on one laptop, a **Legion 7 16IAX10 (83KY)**. It changes
@@ -22,6 +22,7 @@
 - **Automation**: actions that run by themselves, for example Quiet when you unplug the charger.
 - **Macro**: number pad keys that play recorded keys, clicks and pointer movements.
 - **Keyboard, touchpad and startup**: Fn Lock, Touchpad Lock, Always on USB and Flip To Start.
+- **Display**: refresh rate, resolution, scaling and HDR, and turning the displays off.
 - **Camera**: disconnect the built-in camera, by hand or with an action.
 - **Tray icon and command line**: change modes without opening the window, or with `llt`.
 

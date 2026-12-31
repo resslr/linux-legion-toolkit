@@ -27,6 +27,7 @@ class Automation(QObject):
     runsChanged = Signal()
     notesChanged = Signal()
     devicesChanged = Signal()
+    settled = Signal()
     saved = Signal(str)
     failed = Signal(str, bool)
 
@@ -96,6 +97,7 @@ class Automation(QObject):
         self._runs = {}
         self._mine = {}
         self.runsChanged.emit()
+        self.settled.emit()
         self.load()
 
     @Slot()
@@ -196,6 +198,8 @@ class Automation(QObject):
                 self.failed.emit(f"{run['rule']}: {self._outcome(run)}", from_tray)
         self.runsChanged.emit()
         self.changed.emit()
+        if run["state"] != "running":
+            self.settled.emit()
 
     @Slot()
     def rules_changed(self):

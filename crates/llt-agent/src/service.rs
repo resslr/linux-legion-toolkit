@@ -13,11 +13,13 @@ use zbus::{fdo, interface, object_server::SignalEmitter};
 use crate::{
     advice::Adviser,
     catalog::Catalog,
+    display::{self, Setting},
     engine::Message,
     file::{self, Kept},
     host::Laptop,
     journal::{Journal, Reporter, Run},
     rules::{self, Document, Program},
+    session::DesktopSession,
 };
 
 pub const BUS_NAME: &str = "io.github.LinuxLegionToolkit.Agent";
@@ -175,6 +177,23 @@ impl Agent {
 
     async fn get_catalog(&self) -> fdo::Result<String> {
         to_json(&*self.read_catalog().await)
+    }
+
+    async fn get_display(&self) -> fdo::Result<String> {
+        to_json(&display::read(&self.laptop).await)
+    }
+
+    async fn set_display(&self, name: &str, value: &str) -> fdo::Result<()> {
+        let setting = Setting::parse(name, value).map_err(fdo::Error::InvalidArgs)?;
+        let changed = self
+            .laptop
+            .built_in_display(move |display| display.set(setting));
+        changed.await.map(|_| ()).map_err(fdo::Error::Failed)
+    }
+
+    async fn turn_off_displays(&self) -> fdo::Result<()> {
+        let turned_off = self.laptop.ask_desktop(DesktopSession::turn_off_displays);
+        turned_off.await.map_err(fdo::Error::Failed)
     }
 
     fn get_runs(&self) -> fdo::Result<String> {

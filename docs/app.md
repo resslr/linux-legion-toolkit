@@ -47,7 +47,7 @@ and `llt-agent` for everything.
 
 - `Backend` in `gui/main.py` reads the status and combines the areas, each a `QObject` in its
   own file: `keyboard.py`, `custom_mode.py`, `gpu.py`, `automation.py`, `macros.py`,
-  `settings.py`, `autostart.py`, `session.py` and `about.py`. They wait for D-Bus
+  `display.py`, `settings.py`, `autostart.py`, `session.py` and `about.py`. They wait for D-Bus
   answers with `call` in `gui/calls.py`.
 - `gui/values.py` is for objects whose properties change one by one. Each value `x` needs a
   signal `xChanged`, so a page is only updated where something changed.

@@ -98,6 +98,7 @@ Rapid Charge
 Record
 Recording options
 Recording...
+Refresh rate
 Repeat
 Resolution
 Right to Left

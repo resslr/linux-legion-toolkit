@@ -19,6 +19,7 @@ class FakeBackend(main.Backend):
     def __init__(self):
         super().__init__(bus=None)
         self.calls = []
+        self.display._call = self._call
 
     def _call(self, method, arguments, timeout, on_success, on_error):
         self.calls.append((method, arguments, on_success, on_error))

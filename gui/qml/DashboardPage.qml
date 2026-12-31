@@ -1,16 +1,28 @@
 import QtQuick
+import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "Fonts.js" as Fonts
 import "Labels.js" as Labels
 
 ScrollPage {
     id: root
 
     readonly property var battery: backend.battery
+    readonly property var display: backend.display
     readonly property var powerFeatures: ["power-mode", "battery", "always-on-usb", "flip-to-start"]
 
     function has(...names) {
         return names.some(name => backend.features[name] !== undefined)
+    }
+
+    function displayHas(...names) {
+        return names.some(name => display.features[name] !== undefined)
+    }
+
+    function lookAtDisplay() {
+        if (active)
+            display.load()
     }
 
     function batteryDetails() {
@@ -20,6 +32,26 @@ ScrollPage {
         if (battery.cycles)
             parts.push(qsTr("%1 cycles").arg(battery.cycles))
         return parts.join(", ")
+    }
+
+    onActiveChanged: lookAtDisplay()
+    Component.onCompleted: lookAtDisplay()
+
+    Connections {
+        target: root.backend.automation
+
+        function onSettled() {
+            root.lookAtDisplay()
+        }
+    }
+
+    Connections {
+        target: root.Window.window
+
+        function onActiveChanged() {
+            if (root.Window.window.active)
+                root.lookAtDisplay()
+        }
     }
 
     Kirigami.Heading {
@@ -179,6 +211,92 @@ ScrollPage {
             icon: "camera-web-symbolic"
             title: Labels.featureName(feature)
             summary: qsTr("When off, no app can use the built-in camera. It is on again after a restart.")
+        }
+    }
+
+    SectionTitle {
+        text: qsTr("Display")
+        visible: displayGroup.visible
+    }
+
+    Group {
+        id: displayGroup
+
+        visible: root.display.turnsOff || root.displayHas("refresh-rate", "resolution", "dpi", "hdr")
+
+        PickRow {
+            backend: root.display
+            feature: "refresh-rate"
+            icon: "view-refresh"
+            title: Labels.displayFeatures[feature]
+            description: qsTr("High is smoother, low saves power.")
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            visible: root.displayHas("resolution") && root.displayHas("refresh-rate")
+        }
+
+        PickRow {
+            backend: root.display
+            feature: "resolution"
+            icon: "zoom-fit-best"
+            title: Labels.displayFeatures[feature]
+            description: qsTr("How many pixels the built-in display shows.")
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            visible: root.displayHas("dpi") && root.displayHas("refresh-rate", "resolution")
+        }
+
+        PickRow {
+            backend: root.display
+            feature: "dpi"
+            icon: "font-size-up"
+            title: Labels.displayFeatures[feature]
+            description: qsTr("Size of text and windows on the built-in display.")
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            visible: root.displayHas("hdr") && root.displayHas("refresh-rate", "resolution", "dpi")
+        }
+
+        ToggleRow {
+            backend: root.display
+            feature: "hdr"
+            icon: "contrast-symbolic"
+            title: Labels.displayFeatures[feature]
+            summary: qsTr("More contrast and more accurate colors on the built-in display.")
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            visible: turnOff.visible && root.displayHas("refresh-rate", "resolution", "dpi", "hdr")
+        }
+
+        SettingRow {
+            id: turnOff
+
+            visible: root.display.turnsOff
+            icon: "video-off-symbolic"
+            title: Labels.displayFeatures["turn-off"]
+            description: qsTr("Moving the mouse or pressing a key wakes them up.")
+
+            Controls.Button {
+                text: qsTr("Turn off")
+                enabled: Object.keys(root.display.pending).length === 0
+                Accessible.name: turnOff.title
+                Accessible.description: turnOff.description
+                onClicked: root.display.turnOff()
+            }
+        }
+
+        Hint {
+            visible: text.length > 0
+            text: root.display.problem
+            font: Fonts.small(Kirigami.Theme)
         }
     }
 }

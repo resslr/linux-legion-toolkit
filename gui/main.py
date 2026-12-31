@@ -27,6 +27,7 @@ from automation import Automation
 from autostart import Autostart
 from calls import CHANGE_TIMEOUT_MS, READ_TIMEOUT_MS, call
 from custom_mode import CustomMode
+from display import Display
 from identity import APP_ID, APP_NAME, INTERFACE, OBJECT_PATH
 from instance import Instance
 from keyboard import Keyboard
@@ -95,6 +96,8 @@ class Backend(Values):
         self._settings = Settings(parent=self)
         self._autostart = Autostart(parent=self)
         self._automation = Automation(self._desktop, parent=self)
+        self._display = Display(self._desktop, parent=self)
+        self._display.refused.connect(lambda text: self._set("notice", text))
         self._macros = Macros(self._desktop, parent=self)
         self._about = About(bus, self)
         self._report = Report(self._about, self)
@@ -122,6 +125,7 @@ class Backend(Values):
     about = Property(QObject, lambda self: self._about, constant=True)
     report = Property(QObject, lambda self: self._report, constant=True)
     automation = Property(QObject, lambda self: self._automation, constant=True)
+    display = Property(QObject, lambda self: self._display, constant=True)
     macros = Property(QObject, lambda self: self._macros, constant=True)
     session = Property(QObject, lambda self: self._session, constant=True)
     services = Property(QObject, lambda self: self._services, constant=True)

@@ -88,6 +88,7 @@ const steps = [
         kinds: {
             "screen-brightness": { icon: "brightness-high", about: qsTr("Sets how bright the display is.") },
             "refresh-rate": { icon: "view-refresh", about: qsTr("How often the picture changes per second. High is smoother, low saves power.") },
+            "cycle-refresh-rate": { icon: "media-playlist-repeat", about: qsTr("Switches to the next refresh rate, and from the highest to the lowest.") },
             "resolution": { icon: "zoom-fit-best", about: qsTr("Changes the resolution of the built-in display.") },
             "dpi": { icon: "font-size-up", about: qsTr("Size of text and windows on the built-in display.") },
             "hdr": { icon: "contrast-symbolic", about: qsTr("More contrast and more accurate colors on the built-in display.") },
