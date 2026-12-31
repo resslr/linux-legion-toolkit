@@ -5,19 +5,20 @@ const WITH_24_ZONES: [&str; 20] = [
     "83F2", "83LT", "83F3", "83F0", "83LY", "83M0", "83F1", "83NX", "83N2", "83LU", "83NN", "83JE",
     "83JF", "83JG", "83JH", "83Q1", "83Q6", "83Q8", "83RW", "83VK",
 ];
-const PER_KEY: [&str; 8] = [
-    "83KY", "83F5", "83LV", "83F6", "83F4", "83RU", "83RV", "83EY",
-];
+const PER_KEY: [&str; 7] = ["83F5", "83LV", "83F6", "83F4", "83RU", "83RV", "83EY"];
+const WITHOUT_LOGO: [&str; 1] = ["83KY"];
 const WITH_REAR_STRIP: [&str; 2] = ["83G0", "83AG"];
 const FIRST_GENERATION_WITH_ONE_ZONE: u8 = 10;
 const ZONES: u16 = 24;
 pub const ONLY_ZONE: u16 = 1;
+const LOGO: u16 = 1501;
 const LEFT_TO_RIGHT: u8 = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Family {
     #[default]
     PerKey,
+    PerKeyWithoutLogo,
     PerKeyWithRearStrip,
     TwentyFourZones,
     OneZone,
@@ -30,6 +31,8 @@ impl Family {
             Self::TwentyFourZones
         } else if listed(&WITH_REAR_STRIP) {
             Self::PerKeyWithRearStrip
+        } else if listed(&WITHOUT_LOGO) {
+            Self::PerKeyWithoutLogo
         } else if !listed(&PER_KEY)
             && machine.generation >= FIRST_GENERATION_WITH_ONE_ZONE
             && reported()?.iter().all(|key| *key == ONLY_ZONE)
@@ -49,8 +52,16 @@ impl Family {
         match self {
             Self::TwentyFourZones => (1..=ZONES).collect(),
             Self::OneZone => vec![ONLY_ZONE],
-            Self::PerKey | Self::PerKeyWithRearStrip => reported,
+            Self::PerKey | Self::PerKeyWithoutLogo | Self::PerKeyWithRearStrip => reported,
         }
+    }
+
+    pub fn visible_keys(self, reported: Vec<u16>) -> Vec<u16> {
+        let mut keys = self.keys(reported);
+        if self == Self::PerKeyWithoutLogo {
+            keys.retain(|key| *key != LOGO);
+        }
+        keys
     }
 
     pub fn arrangement(self, columns: u8, rows: u8) -> &'static str {
@@ -64,7 +75,7 @@ impl Family {
     }
 
     pub fn has_logo(self, columns: u8, rows: u8) -> bool {
-        self.arrangement(columns, rows) == "full"
+        self != Self::PerKeyWithoutLogo && self.arrangement(columns, rows) == "full"
     }
 
     pub fn layout(self, keys: &[u16]) -> &'static str {
@@ -92,7 +103,7 @@ impl Family {
 
     fn plays(self, kind: EffectKind) -> bool {
         match self {
-            Self::PerKey | Self::PerKeyWithRearStrip => true,
+            Self::PerKey | Self::PerKeyWithoutLogo | Self::PerKeyWithRearStrip => true,
             Self::TwentyFourZones => !matches!(
                 kind,
                 EffectKind::Lighting | EffectKind::Raining | EffectKind::Ripples
@@ -125,8 +136,9 @@ mod tests {
     fn models_are_told_apart_like_in_llt() {
         let many: Vec<u16> = (1..=100).collect();
         for (machine_type, generation, keys, expected) in [
-            ("83KY", 10, &many[..], Family::PerKey),
-            ("83KY", 10, &[], Family::PerKey),
+            ("83KY", 10, &many[..], Family::PerKeyWithoutLogo),
+            ("83KY", 10, &[], Family::PerKeyWithoutLogo),
+            ("83F5", 10, &[], Family::PerKey),
             ("83F2", 10, &many, Family::TwentyFourZones),
             ("83F2", 10, &[], Family::TwentyFourZones),
             ("83G0", 9, &many, Family::PerKeyWithRearStrip),
@@ -167,6 +179,8 @@ mod tests {
         assert!(Family::PerKey.has_logo(22, 9));
         assert!(!Family::PerKey.has_logo(20, 8));
         assert!(!rear.has_logo(22, 9));
+        assert_eq!(Family::PerKeyWithoutLogo.arrangement(22, 9), "full");
+        assert!(!Family::PerKeyWithoutLogo.has_logo(22, 9));
     }
 
     #[test]

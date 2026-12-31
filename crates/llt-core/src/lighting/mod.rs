@@ -130,7 +130,7 @@ pub fn send_again(sys: &Sysfs, state: &Path) -> Result<bool> {
 fn describe(device: &impl Transport, state: &Path) -> Result<Lighting> {
     let (columns, rows, keys) = protocol::key_map(device)?;
     let family = device.family();
-    let keys = family.keys(keys);
+    let keys = family.visible_keys(keys);
     let profile = value(device, Query::Profile)?;
     Ok(Lighting {
         brightness: value(device, Query::Brightness)?,
@@ -355,6 +355,9 @@ mod tests {
                 (0xC4, ..) => vec![7, self.rows, self.columns],
                 (0xC5, 7, row) if row > 0 => vec![7, row],
                 (0xC5, 7, _) => vec![7, 0, 0, 0x01, 0x00, 1, 0xA8, 0x00],
+                (0xC5, 8, 0) if self.columns > 2 => {
+                    vec![8, 0, 0, 0xE9, 0x03, 1, 0xDD, 0x05]
+                }
                 (0xC5, 8, 0) => vec![8, 0, 0, 0xE9, 0x03, 1, 0, 0],
                 (0xCA, ..) => vec![self.profile.get()],
                 (0xCD, ..) => vec![self.brightness.get()],
@@ -595,6 +598,30 @@ mod tests {
             assert!(apply(&keyboard, state.path(), change).is_err());
         }
         assert_eq!(keyboard.1.profiles.borrow()[0], [solid(1, &[1])]);
+    }
+
+    #[test]
+    fn a_logo_the_laptop_does_not_have_is_hidden_but_stays_in_old_effects() {
+        let state = TempDir::new().unwrap();
+        let full = || Keyboard {
+            columns: 22,
+            rows: 9,
+            ..Keyboard::new()
+        };
+        let with = describe(&full(), state.path()).unwrap();
+        assert!(with.keys.contains(&1501));
+
+        let keyboard = Of(Family::PerKeyWithoutLogo, full());
+        let lighting = describe(&keyboard, state.path()).unwrap();
+        assert_eq!(
+            (lighting.logo, lighting.arrangement.as_str()),
+            (None, "full")
+        );
+        assert_eq!(lighting.keys, [0x01, 0xA8, 0x3E9]);
+        assert!(apply(&keyboard, state.path(), Change::Logo(true)).is_err());
+        assert_eq!(keyboard.1.logo.get(), 0);
+        let old = Change::Effects(6, vec![solid(100, &[1, 1501])]);
+        apply(&keyboard, state.path(), old).unwrap();
     }
 
     #[test]

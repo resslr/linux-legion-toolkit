@@ -94,8 +94,8 @@ that mishandle a direct mode switch go through an intermediate mode.
   are only tested against the bytes LLT sends, the white backlight only against fake folders.
 - NVIDIA GPU: state, readings, programs, and clock offsets. Changing offsets has only been
   tested against a fake driver.
-- Flip To Start, Touchpad Lock and the logo on the lid were switched on the 83KY and read back. Whether
-  the firmware follows Flip To Start is not confirmed.
+- Flip To Start and Touchpad Lock were switched on the 83KY and read back. Whether the firmware follows
+  Flip To Start is not confirmed. The logo on the lid is untested, because the 83KY has none.
 - App: dashboard, custom mode, discrete GPU, lighting, battery, automation, macro and settings,
   a tray icon and notifications.
 

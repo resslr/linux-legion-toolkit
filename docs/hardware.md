@@ -63,7 +63,9 @@ How `lltd` talks to the laptop, and what was learned about Lenovo's firmware and
 
 - The light of the logo on the lid is a switch of the same controller: operation `A6` sets it and `A5`
   reads it. LLT offers it only for the full set of lights, a key map of 22 by 9, and so does the
-  toolkit. The color comes from the effects of the profile. The 83KY confirms each change.
+  toolkit. The color comes from the effects of the profile. The 83KY has
+  no such light, although its controller reports one and confirms each change, so its switch and its
+  zone are hidden there. No laptop with the light has been tested.
 - Effects a profile already has are not written again, so an action can import a file often without
   wearing out the memory of the keyboard.
 
