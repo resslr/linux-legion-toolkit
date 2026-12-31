@@ -232,6 +232,10 @@ fn prepare(family: Family, effects: Vec<Effect>, reported: Vec<u16>) -> Result<V
 
 fn store(device: &impl Transport, state: &Path, profile: u8, effects: &[Effect]) -> Result<()> {
     let report = protocol::encode(profile, effects)?;
+    discard_leftovers(device)?;
+    if protocol::effects(device, profile)? == effects {
+        return Ok(());
+    }
     backup::create_once(device, state)?;
     device.send(&report)?;
     for _ in 0..CHECKS {
@@ -296,6 +300,7 @@ mod tests {
         columns: u8,
         rows: u8,
         logo: Cell<u8>,
+        stores: Cell<usize>,
         obeys: bool,
         leftovers: usize,
         pending: Cell<usize>,
@@ -312,6 +317,7 @@ mod tests {
                 columns: 2,
                 rows: 1,
                 logo: Cell::new(0),
+                stores: Cell::new(0),
                 obeys: true,
                 leftovers: 0,
                 pending: Cell::new(0),
@@ -330,6 +336,7 @@ mod tests {
                     0xC8 => self.profile.set(report[4]),
                     0xA6 => self.logo.set(report[4]),
                     0xCB => {
+                        self.stores.set(self.stores.get() + 1);
                         self.profiles.borrow_mut()[usize::from(report[4]) - 1] = decode(report)?;
                     }
                     _ => {}
@@ -462,6 +469,17 @@ mod tests {
         ] {
             assert!(apply(&keyboard, state.path(), change).is_err());
         }
+    }
+
+    #[test]
+    fn effects_that_are_already_there_are_not_written_again() {
+        let state = TempDir::new().unwrap();
+        let keyboard = Keyboard::new();
+        let edit = Change::Effects(6, vec![solid(100, &[1])]);
+        for _ in 0..3 {
+            apply(&keyboard, state.path(), edit.clone()).unwrap();
+        }
+        assert_eq!(keyboard.stores.get(), 1);
     }
 
     #[test]

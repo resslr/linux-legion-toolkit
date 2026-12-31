@@ -1,5 +1,6 @@
 use std::{
     collections::BTreeSet,
+    env,
     path::PathBuf,
     sync::{
         Arc, Mutex,
@@ -12,7 +13,7 @@ use llt_core::{FeatureId, Sysfs, battery, custom::CustomMode, features, lighting
 use zbus::{Connection, OwnedFd};
 
 use crate::{
-    connectors,
+    chosen_file, connectors,
     desktop::{self, explain},
     engine::{Host, Message, Outcome, Playing},
     macros::Macros,
@@ -44,6 +45,7 @@ pub trait Toolkit {
     fn cycle_preset(&self) -> zbus::Result<String>;
     fn set_brightness(&self, level: i32) -> zbus::Result<String>;
     fn get_lighting(&self) -> zbus::Result<String>;
+    fn set_effects(&self, profile: i32, effects: &str) -> zbus::Result<String>;
     fn set_logo(&self, on: bool) -> zbus::Result<String>;
     fn set_profile(&self, profile: i32) -> zbus::Result<String>;
     fn select_rgb_preset(&self, preset: i32) -> zbus::Result<String>;
@@ -185,6 +187,12 @@ impl Laptop {
             Step::LightingProfile(profile) => {
                 let service = self.service_in_foreground().await?;
                 answered(service.set_profile(small(*profile)).await)
+            }
+            Step::ImportLighting { profile, file } => {
+                let service = self.service_in_foreground().await?;
+                let home = env::var_os("HOME");
+                let effects = chosen_file::read("lighting file", file, home.as_deref())?;
+                answered(service.set_effects(small(*profile), &effects).await)
             }
             Step::PanelLogo(on) => {
                 answered(self.service_in_foreground().await?.set_logo(*on).await)

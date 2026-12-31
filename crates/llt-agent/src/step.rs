@@ -27,6 +27,7 @@ pub enum Step {
     CyclePreset,
     KeyboardBrightness(u32),
     LightingProfile(u32),
+    ImportLighting { profile: u32, file: String },
     PanelLogo(bool),
     RgbPreset(u32),
     ScreenBrightness(u32),
@@ -151,6 +152,27 @@ pub fn kinds() -> Vec<Kind<Step>> {
             "Keyboard backlight profile",
             number("profile", "Profile", 1, 6, "", 1),
             |item| Step::LightingProfile(item.number("profile")),
+        ),
+        Kind::new(
+            "import-lighting-profile",
+            "Import keyboard backlight profile",
+            [
+                number("profile", "Profile", 1, 6, "", 1),
+                vec![Field::new(
+                    "file",
+                    "Lighting file",
+                    Input::File {
+                        content: "lighting",
+                    },
+                )],
+            ]
+            .into_iter()
+            .flatten()
+            .collect(),
+            |item| Step::ImportLighting {
+                profile: item.number("profile"),
+                file: item.text("file"),
+            },
         ),
         Kind::new(
             "panel-logo-backlight",

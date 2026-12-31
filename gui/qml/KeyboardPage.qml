@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Dialogs as Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "Labels.js" as Labels
@@ -306,7 +307,7 @@ ScrollPage {
         Layout.fillWidth: true
         Layout.topMargin: Kirigami.Units.gridUnit
         visible: root.loaded
-        columns: root.narrow ? 2 : 3
+        columns: root.narrow ? 2 : 4
 
         Kirigami.Heading {
             Layout.fillWidth: true
@@ -323,6 +324,17 @@ ScrollPage {
             icon.name: "edit-undo"
             enabled: !root.busy
             onClicked: restoreDialog.open()
+        }
+
+        Controls.Button {
+            visible: !root.editorOpen && root.loaded && root.lighting.effects.length > 0
+            text: qsTr("Export…")
+            icon.name: "document-export"
+            enabled: !root.busy
+            onClicked: {
+                exportDialog.active = true
+                exportDialog.item.open()
+            }
         }
 
         Controls.Button {
@@ -417,6 +429,20 @@ ScrollPage {
             highlighted: enabled
             enabled: !root.busy && !editor.needsKeys && (root.edited || root.editing < 0)
             onClicked: root.saveEffect(editor.effect)
+        }
+    }
+
+    Loader {
+        id: exportDialog
+
+        active: false
+        visible: false
+        sourceComponent: Dialogs.FileDialog {
+            title: qsTr("Export the effects of this profile")
+            fileMode: Dialogs.FileDialog.SaveFile
+            defaultSuffix: "json"
+            nameFilters: [qsTr("Lighting files (*.json)"), qsTr("All files (*)")]
+            onAccepted: root.backend.keyboard.exportEffects(selectedFile)
         }
     }
 

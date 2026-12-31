@@ -104,7 +104,11 @@ pub fn kinds() -> Vec<Kind<Step>> {
         make(
             "play-sound",
             "Play sound",
-            vec![Field::new("file", "Sound file", Input::File)],
+            vec![Field::new(
+                "file",
+                "Sound file",
+                Input::File { content: "sound" },
+            )],
             |item| DesktopStep::PlaySound(item.text("file")),
         ),
         make("wifi", "Wi-Fi", state(&toggle), |item| {

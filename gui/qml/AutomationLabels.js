@@ -67,7 +67,9 @@ function hint(field) {
     if (field.id === "command")
         return qsTr("App or command, for example steam")
     if (field.input === "file")
-        return qsTr("Sound file, for example ~/Music/bell.wav")
+        return field.content === "lighting"
+            ? qsTr("File exported from the Lighting page")
+            : qsTr("Sound file, for example ~/Music/bell.wav")
     return field.label
 }
 

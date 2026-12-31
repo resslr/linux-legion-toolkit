@@ -187,7 +187,12 @@ RowLayout {
         visible: false
         sourceComponent: Dialogs.FileDialog {
             title: root.field.label
-            nameFilters: [qsTr("Sounds (*.wav *.mp3 *.ogg *.oga *.opus *.flac)"), qsTr("All files (*)")]
+            nameFilters: [
+                root.field.content === "lighting"
+                    ? qsTr("Lighting files (*.json)")
+                    : qsTr("Sounds (*.wav *.mp3 *.ogg *.oga *.opus *.flac)"),
+                qsTr("All files (*)")
+            ]
             onAccepted: root.edited(AutomationLabels.localPath(selectedFile))
         }
     }

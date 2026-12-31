@@ -205,7 +205,7 @@ async fn step_choices(laptop: &Laptop, kind: &str) -> Choices {
     match kind {
         "custom-preset" => preset_choices(laptop).await,
         "cycle-custom-preset" => preset_choices(laptop).await.map(|_| None),
-        "keyboard-brightness" | "lighting-profile" => {
+        "keyboard-brightness" | "lighting-profile" | "import-lighting-profile" => {
             keyboard_choices(laptop, lighting::Kind::Spectrum)
         }
         "panel-logo-backlight" => logo_choices(laptop).await,

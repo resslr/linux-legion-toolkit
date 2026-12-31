@@ -469,11 +469,13 @@ mod tests {
     }
 
     #[test]
-    fn a_sound_needs_its_full_path() {
+    fn files_need_their_full_path() {
         for file in ["", "a.wav", "../a.wav", "/a\n.wav\u{1}"] {
             let problem = with_step(json!({ "type": "play-sound", "file": file }));
             assert!(problem.contains("full path"), "{problem}");
         }
+        let import = json!({ "type": "import-lighting-profile", "profile": 7, "file": "/a.json" });
+        assert!(with_step(import).contains("from 1 to 6"));
     }
 
     #[test]

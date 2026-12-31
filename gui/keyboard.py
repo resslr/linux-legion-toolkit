@@ -1,6 +1,6 @@
 import json
 
-from PySide6.QtCore import Signal, Slot
+from PySide6.QtCore import QSaveFile, QUrl, Signal, Slot
 
 import messages
 from calls import CHANGE_TIMEOUT_MS
@@ -50,6 +50,20 @@ class Keyboard(Values):
     @Slot(bool)
     def setLogo(self, on):
         self._request("SetLogo", [on])
+
+    @Slot(QUrl)
+    def exportEffects(self, url):
+        file = QSaveFile(url.toLocalFile())
+        contents = json.dumps(self._get("lighting")["effects"], indent=2) + "\n"
+        stored = (
+            file.open(QSaveFile.OpenModeFlag.WriteOnly)
+            and file.write(contents.encode()) >= 0
+            and file.commit()
+        )
+        self._set(
+            "error",
+            "" if stored else self.tr("The file was not saved: %1").replace("%1", file.errorString()),
+        )
 
     @Slot(int, str)
     def setEffects(self, profile, effects):

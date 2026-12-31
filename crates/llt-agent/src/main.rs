@@ -1,6 +1,7 @@
 mod advice;
 mod catalog;
 mod causes;
+mod chosen_file;
 mod clock;
 mod closing;
 mod connectors;

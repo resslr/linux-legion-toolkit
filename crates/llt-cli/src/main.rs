@@ -100,11 +100,15 @@ enum LightingCommand {
         #[arg(help = "on or off", value_parser = on_or_off, action = ArgAction::Set)]
         state: bool,
     },
+    #[command(
+        about = "Print the effects of the current profile as JSON, for example to save them in a file"
+    )]
+    Export,
     #[command(about = "Replace a profile's effects with those in a JSON file")]
     Import {
         #[arg(help = "1 to 6")]
         profile: i32,
-        #[arg(help = "JSON file with the `effects` list from `llt lighting --json`")]
+        #[arg(help = "JSON file from `llt lighting export`")]
         file: PathBuf,
     },
     #[command(about = "Switch a keyboard with 4 zones to one of its presets")]
@@ -254,8 +258,9 @@ fn custom(json: bool, change: Option<CustomCommand>) -> CliResult {
 }
 
 fn lighting(json: bool, change: Option<LightingCommand>) -> CliResult {
+    let export = matches!(change, Some(LightingCommand::Export));
     let text = match change {
-        None => call(async |service| service.get_lighting().await),
+        None | Some(LightingCommand::Export) => call(async |service| service.get_lighting().await),
         Some(LightingCommand::Brightness { level }) => {
             call(async |service| service.set_brightness(level).await)
         }
@@ -276,7 +281,16 @@ fn lighting(json: bool, change: Option<LightingCommand>) -> CliResult {
             call(async |service| service.select_rgb_preset(preset).await)
         }
     }?;
-    if json {
+    if export {
+        match serde_json::from_str(&text)? {
+            Backlight::Spectrum(lighting) => {
+                println!("{}", serde_json::to_string_pretty(&lighting.effects)?);
+            }
+            Backlight::Rgb(_) => {
+                return Err("This keyboard has presets instead of profiles and effects.".into());
+            }
+        }
+    } else if json {
         println!("{text}");
     } else {
         match serde_json::from_str(&text)? {

@@ -173,6 +173,11 @@ impl FakeToolkit {
         String::new()
     }
 
+    fn set_effects(&self, profile: i32, effects: &str) -> String {
+        self.note(format!("effects {profile} {effects}"));
+        String::new()
+    }
+
     fn set_logo(&self, on: bool) -> String {
         self.note(format!("logo {on}"));
         String::new()
@@ -813,6 +818,11 @@ fn lighting_steps_reach_the_service_for_every_kind_of_keyboard() {
     zbus::block_on(async {
         let world = World::new().await;
         let watch = world.agent().await;
+        let folder = TempDir::new().unwrap();
+        let file = folder.path().join("effects.json");
+        fs::write(&file, "[1]").unwrap();
+        let import =
+            |file: &str| json!({ "type": "import-lighting-profile", "profile": 6, "file": file });
         let test = async {
             let agent = AgentProxy::new(&world.client).await.unwrap();
             let mut runs = agent.receive_run_changed().await.unwrap();
@@ -822,13 +832,19 @@ fn lighting_steps_reach_the_service_for_every_kind_of_keyboard() {
                     { "type": "rgb-keyboard-preset", "preset": "3" },
                     { "type": "rgb-keyboard-preset", "preset": "off" },
                     { "type": "white-keyboard-backlight", "value": "low" },
-                    { "type": "panel-logo-backlight", "value": "on" }
+                    { "type": "panel-logo-backlight", "value": "on" },
+                    import(file.to_str().unwrap()),
+                    import("/nonexistent.json")
                 ]
             }]));
             let warnings = agent.save_rules(&text).await.unwrap();
             assert_eq!(warnings.matches("Keyboard backlight: ").count(), 3);
             agent.run_rule("Lights").await.unwrap();
-            finished(&mut runs, "Lights").await;
+            let run = finished(&mut runs, "Lights").await;
+            assert_eq!(
+                run["steps"][5]["error"],
+                "The lighting file \"/nonexistent.json\" was not found."
+            );
             assert!(warnings.contains("This laptop has no light on the lid."));
             assert_eq!(
                 world.calls(),
@@ -836,7 +852,8 @@ fn lighting_steps_reach_the_service_for_every_kind_of_keyboard() {
                     "rgb preset 3",
                     "rgb preset 0",
                     "white-keyboard-backlight=low",
-                    "logo true"
+                    "logo true",
+                    "effects 6 [1]"
                 ]
             );
             let bad = json!([{ "name": "Bad", "steps": [{ "type": "rgb-keyboard-preset", "preset": "5" }] }]);

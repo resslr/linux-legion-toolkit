@@ -186,7 +186,9 @@ pub enum Input {
     },
     Days,
     QuickAction,
-    File,
+    File {
+        content: &'static str,
+    },
 }
 
 impl Field {
@@ -296,7 +298,7 @@ impl Field {
                     )),
                 }
             }
-            Input::File => short_text(value, MAX_PATH)
+            Input::File { .. } => short_text(value, MAX_PATH)
                 .filter(|path| path.starts_with('/') || path.starts_with("~/"))
                 .map(|_| ())
                 .ok_or_else(|| format!("{label} needs the full path of a file.")),
@@ -337,7 +339,7 @@ impl Field {
             Input::List { .. } | Input::OptionalList { .. } => {
                 joined(entries().map(plain).collect())
             }
-            Input::Time { .. } | Input::Text { .. } | Input::QuickAction | Input::File => {
+            Input::Time { .. } | Input::Text { .. } | Input::QuickAction | Input::File { .. } => {
                 plain(value)
             }
         }
@@ -366,7 +368,10 @@ impl Field {
             Input::Time { initial } => ("time", json!({ "default": initial })),
             Input::Days => ("days", json!({ "choices": choices(&DAYS), "default": [] })),
             Input::QuickAction => ("quick-action", json!({})),
-            Input::File => ("file", json!({ "max_length": MAX_PATH })),
+            Input::File { content } => (
+                "file",
+                json!({ "max_length": MAX_PATH, "content": content }),
+            ),
         };
         let mut field = json!({
             "id": self.id,

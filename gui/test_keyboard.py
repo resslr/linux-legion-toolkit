@@ -1,4 +1,9 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
+
+from PySide6.QtCore import QUrl
 
 from test_main import FakeBackend
 
@@ -42,6 +47,18 @@ class KeyboardTest(unittest.TestCase):
         self.backend.answer('{"logo": true}')
         self.assertFalse(self.keyboard.locked)
         self.assertEqual(self.keyboard.lighting, {"logo": True})
+
+    def test_effects_are_exported_to_a_file(self):
+        effects = [{"kind": "always", "colors": ["#ff0000"], "keys": [1]}]
+        self.keyboard.load()
+        self.backend.answer(json.dumps({"effects": effects}))
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "ä b.json"
+            self.keyboard.exportEffects(QUrl.fromLocalFile(str(file)))
+            self.assertEqual(json.loads(file.read_text()), effects)
+            self.assertEqual(self.keyboard.error, "")
+            self.keyboard.exportEffects(QUrl.fromLocalFile(folder + "/missing/a.json"))
+            self.assertIn("not saved", self.keyboard.error)
 
     def test_failed_lighting_change_keeps_the_known_state(self):
         self.keyboard.load()
