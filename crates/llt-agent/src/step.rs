@@ -18,6 +18,8 @@ const RGB_PRESETS: [(&str, &str); 5] = [
     ("4", "Preset 4"),
 ];
 
+const OFF_ON: [(&str, &str); 2] = [("off", "Off"), ("on", "On")];
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Step {
     Feature(FeatureId, String),
@@ -25,6 +27,7 @@ pub enum Step {
     CyclePreset,
     KeyboardBrightness(u32),
     LightingProfile(u32),
+    PanelLogo(bool),
     RgbPreset(u32),
     ScreenBrightness(u32),
     RefreshRate(u32),
@@ -148,6 +151,18 @@ pub fn kinds() -> Vec<Kind<Step>> {
             "Keyboard backlight profile",
             number("profile", "Profile", 1, 6, "", 1),
             |item| Step::LightingProfile(item.number("profile")),
+        ),
+        Kind::new(
+            "panel-logo-backlight",
+            "Panel logo backlight",
+            vec![Field::new(
+                "value",
+                "Value",
+                Input::Choice {
+                    known: OFF_ON.to_vec(),
+                },
+            )],
+            |item| Step::PanelLogo(item.text("value") == "on"),
         ),
         Kind::new(
             "rgb-keyboard-preset",

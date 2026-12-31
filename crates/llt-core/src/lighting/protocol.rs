@@ -42,6 +42,7 @@ pub enum Command {
     SelectProfile = 0xC8,
     SetEffects = 0xCB,
     SetBrightness = 0xCE,
+    SetLogo = 0xA6,
 }
 
 pub fn ask(device: &impl Transport, query: Query, arguments: &[u8]) -> Result<Report> {

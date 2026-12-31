@@ -16,8 +16,8 @@
 - **Custom Mode**: presets with power limits and temperature limits, within the ranges of Lenovo's
   firmware. The fans stay under the firmware's control.
 - **Battery**: Conservation and Rapid Charge, health and power use.
-- **Lighting**: brightness, profiles and effects for each key, color zones and white
-  backlights.
+- **Lighting**: brightness, profiles and effects for each key, color zones, the logo on the lid and
+  white backlights.
 - **Discrete GPU**: what keeps the NVIDIA GPU awake, and overclocking.
 - **Automation**: actions that run by themselves, for example Quiet when you unplug the charger.
 - **Macro**: number pad keys that play recorded keys, clicks and pointer movements.

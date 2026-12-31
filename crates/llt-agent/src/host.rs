@@ -8,7 +8,7 @@ use std::{
     },
 };
 
-use llt_core::{FeatureId, Sysfs, battery, custom::CustomMode, features};
+use llt_core::{FeatureId, Sysfs, battery, custom::CustomMode, features, lighting::Backlight};
 use zbus::{Connection, OwnedFd};
 
 use crate::{
@@ -43,6 +43,8 @@ pub trait Toolkit {
     fn apply_preset(&self, name: &str) -> zbus::Result<String>;
     fn cycle_preset(&self) -> zbus::Result<String>;
     fn set_brightness(&self, level: i32) -> zbus::Result<String>;
+    fn get_lighting(&self) -> zbus::Result<String>;
+    fn set_logo(&self, on: bool) -> zbus::Result<String>;
     fn set_profile(&self, profile: i32) -> zbus::Result<String>;
     fn select_rgb_preset(&self, preset: i32) -> zbus::Result<String>;
     #[zbus(signal)]
@@ -133,6 +135,20 @@ impl Laptop {
         answered(self.service().await?.set_feature(id.name(), value).await)
     }
 
+    pub async fn has_panel_logo(&self) -> Result<bool, String> {
+        let answer = self
+            .service()
+            .await?
+            .get_lighting()
+            .await
+            .map_err(|e| explain(e, SERVICE))?;
+        match serde_json::from_str(&answer) {
+            Ok(Backlight::Spectrum(lighting)) => Ok(lighting.logo.is_some()),
+            Ok(Backlight::Rgb(_)) => Ok(false),
+            Err(e) => Err(format!("{SERVICE} gave an unknown answer: {e}.")),
+        }
+    }
+
     async fn service_in_foreground(&self) -> Result<ToolkitProxy<'_>, String> {
         self.check_foreground()?;
         self.service().await
@@ -169,6 +185,9 @@ impl Laptop {
             Step::LightingProfile(profile) => {
                 let service = self.service_in_foreground().await?;
                 answered(service.set_profile(small(*profile)).await)
+            }
+            Step::PanelLogo(on) => {
+                answered(self.service_in_foreground().await?.set_logo(*on).await)
             }
             Step::RgbPreset(preset) => {
                 let service = self.service_in_foreground().await?;

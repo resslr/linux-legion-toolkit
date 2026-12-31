@@ -208,6 +208,7 @@ async fn step_choices(laptop: &Laptop, kind: &str) -> Choices {
         "keyboard-brightness" | "lighting-profile" => {
             keyboard_choices(laptop, lighting::Kind::Spectrum)
         }
+        "panel-logo-backlight" => logo_choices(laptop).await,
         "rgb-keyboard-preset" => keyboard_choices(laptop, lighting::Kind::Rgb),
         "screen-brightness" => match desktop::backlight(&laptop.sys) {
             Some(_) => Ok(None),
@@ -238,6 +239,16 @@ fn keyboard_choices(laptop: &Laptop, needed: lighting::Kind) -> Choices {
         Ok(None)
     } else {
         Err(Missing::for_good("No compatible keyboards found."))
+    }
+}
+
+async fn logo_choices(laptop: &Laptop) -> Choices {
+    let found = lighting::kind(&laptop.sys) == Some(lighting::Kind::Spectrum)
+        && laptop.has_panel_logo().await?;
+    if found {
+        Ok(None)
+    } else {
+        Err(Missing::for_good("This laptop has no light on the lid."))
     }
 }
 

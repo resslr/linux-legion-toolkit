@@ -63,6 +63,10 @@ impl Family {
         }
     }
 
+    pub fn has_logo(self, columns: u8, rows: u8) -> bool {
+        self.arrangement(columns, rows) == "full"
+    }
+
     pub fn layout(self, keys: &[u16]) -> &'static str {
         const JIS_KEY: u16 = 0xA9;
         const ISO_KEY: u16 = 0xA8;
@@ -160,6 +164,9 @@ mod tests {
         assert_eq!(rear.arrangement(22, 9), "full-alternative");
         assert_eq!(rear.arrangement(20, 8), "keyboard-and-front");
         assert_eq!(Family::TwentyFourZones.arrangement(22, 9), "keyboard-only");
+        assert!(Family::PerKey.has_logo(22, 9));
+        assert!(!Family::PerKey.has_logo(20, 8));
+        assert!(!rear.has_logo(22, 9));
     }
 
     #[test]

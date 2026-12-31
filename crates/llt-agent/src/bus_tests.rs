@@ -173,6 +173,11 @@ impl FakeToolkit {
         String::new()
     }
 
+    fn set_logo(&self, on: bool) -> String {
+        self.note(format!("logo {on}"));
+        String::new()
+    }
+
     fn select_rgb_preset(&self, preset: i32) -> String {
         self.note(format!("rgb preset {preset}"));
         String::new()
@@ -816,19 +821,22 @@ fn lighting_steps_reach_the_service_for_every_kind_of_keyboard() {
                 "steps": [
                     { "type": "rgb-keyboard-preset", "preset": "3" },
                     { "type": "rgb-keyboard-preset", "preset": "off" },
-                    { "type": "white-keyboard-backlight", "value": "low" }
+                    { "type": "white-keyboard-backlight", "value": "low" },
+                    { "type": "panel-logo-backlight", "value": "on" }
                 ]
             }]));
             let warnings = agent.save_rules(&text).await.unwrap();
             assert_eq!(warnings.matches("Keyboard backlight: ").count(), 3);
             agent.run_rule("Lights").await.unwrap();
             finished(&mut runs, "Lights").await;
+            assert!(warnings.contains("This laptop has no light on the lid."));
             assert_eq!(
                 world.calls(),
                 [
                     "rgb preset 3",
                     "rgb preset 0",
-                    "white-keyboard-backlight=low"
+                    "white-keyboard-backlight=low",
+                    "logo true"
                 ]
             );
             let bad = json!([{ "name": "Bad", "steps": [{ "type": "rgb-keyboard-preset", "preset": "5" }] }]);

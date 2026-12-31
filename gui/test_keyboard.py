@@ -35,6 +35,14 @@ class KeyboardTest(unittest.TestCase):
         self.assertFalse(self.keyboard.locked)
         self.assertFalse(self.keyboard.loading)
 
+    def test_the_logo_is_switched_like_a_profile(self):
+        self.keyboard.setLogo(True)
+        self.assertTrue(self.keyboard.locked)
+        self.assertEqual(self.backend.waiting(), [("SetLogo", [True])])
+        self.backend.answer('{"logo": true}')
+        self.assertFalse(self.keyboard.locked)
+        self.assertEqual(self.keyboard.lighting, {"logo": True})
+
     def test_failed_lighting_change_keeps_the_known_state(self):
         self.keyboard.load()
         self.backend.answer('{"brightness": 9}')

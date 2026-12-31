@@ -115,6 +115,7 @@ const steps = [
         kinds: {
             "keyboard-brightness": { icon: "brightness-high", about: qsTr("Sets how bright the keyboard is lit. 0 turns the light off.") },
             "lighting-profile": { icon: "input-keyboard-symbolic", about: qsTr("Switches to a profile of the Lighting page.") },
+            "panel-logo-backlight": { icon: "computer-laptop-symbolic", about: qsTr("Turns the light on the lid on or off.") },
             "rgb-keyboard-preset": { icon: "input-keyboard-symbolic", about: qsTr("Switches to a preset of the Lighting page, or turns the light off.") },
             "white-keyboard-backlight": { icon: "input-keyboard-symbolic", about: qsTr("Turns the light of the keyboard on or off, or sets how bright it is.") },
             "fn-lock": { icon: "input-keyboard-symbolic", about: qsTr("Whether F1 to F12 use their second function without holding Fn.") },

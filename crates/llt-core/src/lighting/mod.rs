@@ -57,6 +57,7 @@ pub enum Kind {
 pub enum Change {
     Brightness(u8),
     Profile(u8),
+    Logo(bool),
     Effects(u8, Vec<Effect>),
     Restore(u8),
     SelectRgbPreset(u8),
@@ -68,6 +69,7 @@ impl Change {
         match self {
             Self::Brightness(_) => "The brightness was not changed.",
             Self::Profile(_) => "The profile was not switched.",
+            Self::Logo(_) => "The light on the lid was not changed.",
             Self::Effects(..) => "The effects were not changed.",
             Self::Restore(_) => "The profile was not restored.",
             Self::SelectRgbPreset(_) => "The preset was not switched.",
@@ -135,7 +137,11 @@ fn describe(device: &impl Transport, state: &Path) -> Result<Lighting> {
         max_brightness: MAX_BRIGHTNESS,
         profile,
         profiles: profiles_of(device).collect(),
-        logo: value(device, Query::Logo).ok().map(|on| on == 1),
+        logo: family
+            .has_logo(columns, rows)
+            .then(|| value(device, Query::Logo).ok())
+            .flatten()
+            .map(|on| on == 1),
         columns,
         rows,
         layout: family.layout(&keys).to_owned(),
@@ -172,6 +178,14 @@ fn write(device: &impl Transport, state: &Path, change: Change) -> Result<()> {
             check_profile(device, profile)?;
             tell(device, Command::SelectProfile, profile)?;
             confirm(device, Query::Profile, profile)?;
+        }
+        Change::Logo(on) => {
+            let (columns, rows, _) = protocol::key_map(device)?;
+            if !device.family().has_logo(columns, rows) {
+                return Err(invalid("This laptop has no light on the lid."));
+            }
+            tell(device, Command::SetLogo, on.into())?;
+            confirm(device, Query::Logo, on.into())?;
         }
         Change::Effects(profile, effects) => {
             check_profile(device, profile)?;
@@ -280,6 +294,8 @@ mod tests {
         profile: Cell<u8>,
         brightness: Cell<u8>,
         columns: u8,
+        rows: u8,
+        logo: Cell<u8>,
         obeys: bool,
         leftovers: usize,
         pending: Cell<usize>,
@@ -294,6 +310,8 @@ mod tests {
                 profile: Cell::new(3),
                 brightness: Cell::new(9),
                 columns: 2,
+                rows: 1,
+                logo: Cell::new(0),
                 obeys: true,
                 leftovers: 0,
                 pending: Cell::new(0),
@@ -310,6 +328,7 @@ mod tests {
                 match report[1] {
                     0xCE => self.brightness.set(report[4]),
                     0xC8 => self.profile.set(report[4]),
+                    0xA6 => self.logo.set(report[4]),
                     0xCB => {
                         self.profiles.borrow_mut()[usize::from(report[4]) - 1] = decode(report)?;
                     }
@@ -326,12 +345,13 @@ mod tests {
             }
             let mut report = self.last.get();
             let body: Vec<u8> = match (report[1], report[4], report[5]) {
-                (0xC4, ..) => vec![7, 1, self.columns],
-                (0xC5, 7, 0) => vec![7, 0, 0, 0x01, 0x00, 1, 0xA8, 0x00],
+                (0xC4, ..) => vec![7, self.rows, self.columns],
+                (0xC5, 7, row) if row > 0 => vec![7, row],
+                (0xC5, 7, _) => vec![7, 0, 0, 0x01, 0x00, 1, 0xA8, 0x00],
                 (0xC5, 8, 0) => vec![8, 0, 0, 0xE9, 0x03, 1, 0, 0],
                 (0xCA, ..) => vec![self.profile.get()],
                 (0xCD, ..) => vec![self.brightness.get()],
-                (0xA5, ..) => vec![1],
+                (0xA5, ..) => vec![self.logo.get()],
                 (0xCC, profile, _) => {
                     let effects = &self.profiles.borrow()[usize::from(profile) - 1];
                     encode(profile, effects)?[HEADER_SIZE..].to_vec()
@@ -442,6 +462,29 @@ mod tests {
         ] {
             assert!(apply(&keyboard, state.path(), change).is_err());
         }
+    }
+
+    #[test]
+    fn only_a_keyboard_with_a_full_set_of_lights_has_a_logo() {
+        let state = TempDir::new().unwrap();
+        let small = Keyboard::new();
+        assert_eq!(describe(&small, state.path()).unwrap().logo, None);
+        assert!(apply(&small, state.path(), Change::Logo(true)).is_err());
+        assert_eq!(small.logo.get(), 0);
+
+        let full = |obeys| Keyboard {
+            columns: 22,
+            rows: 9,
+            obeys,
+            ..Keyboard::new()
+        };
+        let keyboard = full(true);
+        assert_eq!(describe(&keyboard, state.path()).unwrap().logo, Some(false));
+        for on in [true, false] {
+            let lighting = apply(&keyboard, state.path(), Change::Logo(on)).unwrap();
+            assert_eq!(lighting.logo, Some(on));
+        }
+        assert!(apply(&full(false), state.path(), Change::Logo(true)).is_err());
     }
 
     #[test]

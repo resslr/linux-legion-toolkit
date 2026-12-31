@@ -85,17 +85,17 @@ packaging/appimage/build.sh      # needs podman, writes to target/appimage
 As in LLT, `performance`, `extreme` and `godmode` need the power adapter, and BIOS families
 that mishandle a direct mode switch go through an intermediate mode.
 
-- Keyboard lighting (Spectrum): brightness, profiles and effects, for keyboards lit per key, with
-  24 zones and with one zone. Aurora Sync is hidden, because it needs a picture of the screen.
-  Any HID interface of vendor `048D` with a 960-byte feature report 7 is a
+- Keyboard lighting (Spectrum): brightness, profiles, effects and the logo on the lid, for keyboards
+  lit per key, with 24 zones and with one zone. Aurora Sync is hidden, because it needs a picture of
+  the screen. Any HID interface of vendor `048D` with a 960-byte feature report 7 is a
   candidate; the first one that answers the compatibility query is used.
 - Keyboard lighting with 4 zones: LLT's four presets and Off. White backlight: two or three levels.
 - Only the per-key keyboard of the 83KY has been tested. All other keyboards and the audio effects
   are only tested against the bytes LLT sends, the white backlight only against fake folders.
 - NVIDIA GPU: state, readings, programs, and clock offsets. Changing offsets has only been
   tested against a fake driver.
-- Flip To Start and Touchpad Lock were switched on the 83KY and read back. Whether the firmware follows
-  Flip To Start is not confirmed.
+- Flip To Start, Touchpad Lock and the logo on the lid were switched on the 83KY and read back. Whether
+  the firmware follows Flip To Start is not confirmed.
 - App: dashboard, custom mode, discrete GPU, lighting, battery, automation, macro and settings,
   a tray icon and notifications.
 
@@ -103,8 +103,8 @@ Known difference: LLT has three always-on USB states, `ideapad_laptop` only
 exposes off and on.
 
 Not supported anymore, because it was done with a driver outside the kernel: fan curves, GPU Working
-Mode, Windows Key Lock, Instant Boot, Over Drive, the lid logo, port lights and the warning about weak
-chargers. Up to 0.1.1 they used `legion_laptop`. `retired.rs` in `llt-agent` keeps the names of the removed
+Mode, Windows Key Lock, Instant Boot, Over Drive, port lights and the warning about weak chargers.
+Up to 0.1.1 they used `legion_laptop`. `retired.rs` in `llt-agent` keeps the names of the removed
 triggers and steps, because one unknown name would make the whole file with the user's actions
 unreadable. They never start or change anything, and the app does not offer them for new ones.
 

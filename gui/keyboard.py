@@ -7,6 +7,7 @@ from calls import CHANGE_TIMEOUT_MS
 from values import Values, value
 
 LOCKING_METHODS = (
+    "SetLogo",
     "SetProfile",
     "SetEffects",
     "RestoreProfile",
@@ -45,6 +46,10 @@ class Keyboard(Values):
     @Slot(int)
     def setProfile(self, profile):
         self._request("SetProfile", [profile])
+
+    @Slot(bool)
+    def setLogo(self, on):
+        self._request("SetLogo", [on])
 
     @Slot(int, str)
     def setEffects(self, profile, effects):

@@ -12,6 +12,7 @@ ScrollPage {
     readonly property bool hasPresets: lighting.kind === "rgb"
     readonly property bool oneZone: lighting.layout === "1-zone"
     readonly property bool hasZones: loaded && !oneZone
+    readonly property bool hasLogo: typeof lighting.logo === "boolean"
     readonly property bool hasWhiteLight: backend.features["white-keyboard-backlight"] !== undefined
     readonly property bool busy: backend.keyboard.locked
     property var selection: []
@@ -19,6 +20,7 @@ ScrollPage {
     property bool editorOpen: false
     property var removed: null
     property var undoable: null
+    property var wantedLogo: null
     property string untouched
     readonly property bool edited: editorOpen && JSON.stringify(editor.effect) !== untouched
     readonly property bool narrow: steadyWidth < Kirigami.Units.gridUnit * 32
@@ -107,6 +109,11 @@ ScrollPage {
         event.accepted = editorOpen || presets.edited
         if (event.accepted)
             leave()
+    }
+
+    onBusyChanged: {
+        if (!busy)
+            wantedLogo = null
     }
 
     onActiveChanged: {
@@ -234,6 +241,28 @@ ScrollPage {
                 onPicked: value => {
                     root.selection = []
                     root.backend.keyboard.setProfile(Number(value))
+                }
+            }
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            visible: root.hasLogo
+        }
+
+        SettingRow {
+            visible: root.hasLogo
+            title: qsTr("Panel logo backlight")
+            description: qsTr("The Legion logo on the back of the lid.")
+            icon: "computer-laptop-symbolic"
+
+            StateSwitch {
+                on: root.wantedLogo ?? root.lighting.logo ?? false
+                enabled: !root.busy && !root.editorOpen
+                Accessible.name: qsTr("Panel logo backlight")
+                onSwitched: wanted => {
+                    root.wantedLogo = wanted
+                    root.backend.keyboard.setLogo(wanted)
                 }
             }
         }

@@ -6,7 +6,7 @@ use std::{
     process::ExitCode,
 };
 
-use clap::{Parser, Subcommand};
+use clap::{ArgAction, Parser, Subcommand};
 use llt_core::{
     Error, FeatureId, Status, Sysfs,
     custom::CustomMode,
@@ -95,6 +95,11 @@ enum LightingCommand {
         #[arg(help = "1 to 6, or 1 to 3 on keyboards with one zone")]
         profile: i32,
     },
+    #[command(about = "Turn the logo on the lid on or off")]
+    Logo {
+        #[arg(help = "on or off", value_parser = on_or_off, action = ArgAction::Set)]
+        state: bool,
+    },
     #[command(about = "Replace a profile's effects with those in a JSON file")]
     Import {
         #[arg(help = "1 to 6")]
@@ -151,6 +156,7 @@ trait Toolkit {
     fn get_lighting(&self) -> zbus::Result<String>;
     fn set_brightness(&self, level: i32) -> zbus::Result<String>;
     fn set_profile(&self, profile: i32) -> zbus::Result<String>;
+    fn set_logo(&self, on: bool) -> zbus::Result<String>;
     fn set_effects(&self, profile: i32, effects: &str) -> zbus::Result<String>;
     fn restore_profile(&self, profile: i32) -> zbus::Result<String>;
     fn select_rgb_preset(&self, preset: i32) -> zbus::Result<String>;
@@ -255,6 +261,9 @@ fn lighting(json: bool, change: Option<LightingCommand>) -> CliResult {
         }
         Some(LightingCommand::Profile { profile }) => {
             call(async |service| service.set_profile(profile).await)
+        }
+        Some(LightingCommand::Logo { state }) => {
+            call(async |service| service.set_logo(state).await)
         }
         Some(LightingCommand::Import { profile, file }) => {
             let effects = read_file(&file)?;
@@ -391,6 +400,14 @@ fn rgb_preset(text: &str) -> Result<i32, String> {
     }
 }
 
+fn on_or_off(text: &str) -> Result<bool, String> {
+    match text {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        _ => Err("choose on or off".into()),
+    }
+}
+
 fn print_rgb(keyboard: &RgbKeyboard) {
     let selected = match keyboard.selected {
         _ if !keyboard.sent => "Nothing was sent to the keyboard yet".to_owned(),
@@ -428,6 +445,9 @@ fn print_lighting(lighting: &Lighting) {
         lighting.rows,
         lighting.keys.len()
     );
+    if let Some(on) = lighting.logo {
+        println!("Logo on the lid: {}", if on { "on" } else { "off" });
+    }
     println!("\nEffects");
     for effect in &lighting.effects {
         let colors = match effect.color_mode {
@@ -445,5 +465,25 @@ fn print_lighting(lighting: &Lighting) {
             effect.keys.len(),
             effect.speed
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_logo_is_turned_on_or_off() {
+        let state = |arguments: &[&str]| match Cli::try_parse_from(arguments).ok()?.command {
+            Command::Lighting {
+                change: Some(LightingCommand::Logo { state }),
+                ..
+            } => Some(state),
+            _ => None,
+        };
+        assert_eq!(state(&["llt", "lighting", "logo", "on"]), Some(true));
+        assert_eq!(state(&["llt", "lighting", "logo", "off"]), Some(false));
+        assert_eq!(state(&["llt", "lighting", "logo", "maybe"]), None);
+        assert_eq!(state(&["llt", "lighting", "logo"]), None);
     }
 }

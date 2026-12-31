@@ -61,6 +61,9 @@ How `lltd` talks to the laptop, and what was learned about Lenovo's firmware and
   the laptop. Whether it does on Linux is not confirmed: on a Legion 7 16ACHg6 it was reported
   to depend on how the Windows driver sets up the sound chip. The app says so in the editor.
 
+- The light of the logo on the lid is a switch of the same controller: operation `A6` sets it and `A5`
+  reads it. LLT offers it only for the full set of lights, a key map of 22 by 9, and so does the
+  toolkit. The color comes from the effects of the profile. The 83KY confirms each change.
 
 ## Keyboard with 4 zones
 

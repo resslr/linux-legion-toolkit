@@ -323,6 +323,10 @@ impl Toolkit {
         self.change_lighting(&header, change).await
     }
 
+    async fn set_logo(&self, on: bool, #[zbus(header)] header: Header<'_>) -> fdo::Result<String> {
+        self.change_lighting(&header, Change::Logo(on)).await
+    }
+
     async fn set_effects(
         &self,
         profile: i32,
