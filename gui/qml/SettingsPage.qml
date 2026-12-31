@@ -208,6 +208,26 @@ ScrollPage {
                 text: "GPL-3.0"
             }
         }
+
+        Divider {}
+
+        SettingRow {
+            title: qsTr("Report this laptop")
+            description: qsTr("Tell what works on your model, so that it can be supported better. You see the report before you share it.")
+
+            Controls.Button {
+                text: qsTr("Create report")
+                icon.name: "document-edit"
+                enabled: root.backend.state === "ready"
+                onClicked: reportDialog.show()
+            }
+        }
+    }
+
+    ReportDialog {
+        id: reportDialog
+
+        backend: root.backend
     }
 
     Question {

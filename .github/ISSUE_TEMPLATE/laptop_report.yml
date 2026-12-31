@@ -1,0 +1,32 @@
+name: Laptop report
+description: Tell what works and what does not on your laptop
+title: "Laptop: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Reports like this decide which laptops are listed as working.
+
+        Read what you paste before you send it. Everybody can see this report.
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: In the app, open Settings and choose "Create report", then paste it here. Without the app, paste the output of `llt status`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What works?
+      description: Only what you tried yourself, for example power modes, battery modes, the fan curve or the keyboard light.
+    validations:
+      required: true
+  - type: textarea
+    id: fails
+    attributes:
+      label: What does not work or is missing?
+      description: Also name what your laptop has in Windows but is not shown here.
+    validations:
+      required: true

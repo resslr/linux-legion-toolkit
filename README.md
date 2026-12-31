@@ -45,7 +45,8 @@ Even on the tested laptop, overclocking and switching to dGPU mode have not been
 hardware yet. Keyboards with 4 zones, white backlights, Flip To Start, Over Drive and Instant Boot
 have only been tested without the hardware.
 
-If you try another model, the output of `llt status` helps to add it to this list.
+If you try another model, open Settings in the app and choose "Create report". It helps to add your
+model to this list.
 
 ## Install
 

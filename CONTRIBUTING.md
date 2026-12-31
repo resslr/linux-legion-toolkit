@@ -7,8 +7,8 @@ tested.
 
 - **Something does not work:** open an issue with the bug report form. It asks for everything that is
   needed.
-- **You tried another laptop:** open a blank issue with the output of `llt status`, and say what works
-  and what does not.
+- **You tried another laptop:** open Settings in the app and choose "Create report". Paste it into the
+  laptop report form, and say what works and what does not.
 
 Read what you paste before you post it and remove anything private.
 

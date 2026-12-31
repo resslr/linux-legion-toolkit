@@ -34,6 +34,7 @@ from keyboard import Keyboard
 from labels import Labels
 from macros import Macros
 from notifications import Notifier
+from report import Report
 from services import Services
 from session import Session
 from settings import Settings
@@ -98,6 +99,7 @@ class Backend(Values):
         self._automation = Automation(self._desktop, parent=self)
         self._macros = Macros(self._desktop, parent=self)
         self._about = About(bus, self)
+        self._report = Report(self._about, self)
         self._driver = Driver(self._settings, parent=self)
         self._services = Services(parent=self)
         self._services.finished.connect(self._services_changed)
@@ -122,6 +124,7 @@ class Backend(Values):
     settings = Property(QObject, lambda self: self._settings, constant=True)
     autostart = Property(QObject, lambda self: self._autostart, constant=True)
     about = Property(QObject, lambda self: self._about, constant=True)
+    report = Property(QObject, lambda self: self._report, constant=True)
     automation = Property(QObject, lambda self: self._automation, constant=True)
     macros = Property(QObject, lambda self: self._macros, constant=True)
     driver = Property(QObject, lambda self: self._driver, constant=True)
@@ -181,6 +184,7 @@ class Backend(Values):
         for name in ("limits", "fans", "temperatures", "problems"):
             self._set(name, status[name])
         self._driver.show(status.get("driver") or "")
+        self._report.follow(status)
         if self._get("state") != "ready":
             self._about.refresh()
         self._set("state", "ready")
