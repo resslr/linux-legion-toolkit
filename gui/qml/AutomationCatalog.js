@@ -125,7 +125,8 @@ const steps = [
             "ports-backlight": { icon: "drive-removable-media-usb-symbolic", about: qsTr("Turns the light of the ports on the back on or off.") },
             "fn-lock": { icon: "input-keyboard-symbolic", about: qsTr("Whether F1 to F12 use their second function without holding Fn.") },
             "win-key": { icon: "object-locked", about: qsTr("Whether the Windows key of the built-in keyboard is disabled.") },
-            "touchpad-lock": { icon: "input-touchpad-symbolic", about: qsTr("Whether the touchpad is disabled.") }
+            "touchpad-lock": { icon: "input-touchpad-symbolic", about: qsTr("Whether the touchpad is disabled.") },
+            "camera": { icon: "camera-web-symbolic", about: qsTr("Connects or disconnects the built-in camera. Apps that use it lose the picture.") }
         }
     },
     {

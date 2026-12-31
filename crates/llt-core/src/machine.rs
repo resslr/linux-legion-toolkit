@@ -3,6 +3,8 @@ use serde::Serialize;
 
 use crate::{Result, Sysfs};
 
+const LENOVO: &str = "LENOVO";
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Machine {
     pub vendor: String,
@@ -26,6 +28,10 @@ impl Machine {
             machine_type,
             model,
         })
+    }
+
+    pub(crate) fn is_lenovo(&self) -> bool {
+        self.vendor == LENOVO
     }
 }
 

@@ -86,10 +86,10 @@ packaging/appimage/build.sh      # needs podman, writes to target/appimage
 ## What is supported
 
 - Read: power mode, battery mode, hybrid mode, always-on USB, instant boot, flip to start,
-  over drive, Fn lock, Windows key lock, touchpad lock, lid logo and port lights, custom mode
+  over drive, Fn lock, Windows key lock, touchpad lock, camera, lid logo and port lights, custom mode
   limits, fans, temperatures, battery.
 - Change: power mode, battery mode, always-on USB, instant boot, flip to start, over drive,
-  Fn lock, Windows key lock, touchpad lock, lid logo and port lights, and GPU mode between Hybrid
+  Fn lock, Windows key lock, touchpad lock, camera, lid logo and port lights, and GPU mode between Hybrid
   and dGPU (after a restart).
 - Custom mode (LLT's `godmode`): presets with power limits, temperature limits and
   a fan curve.

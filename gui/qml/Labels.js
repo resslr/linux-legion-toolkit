@@ -44,6 +44,7 @@ const features = {
     "fn-lock": qsTr("Fn Lock"),
     "win-key": qsTr("Windows Key Lock"),
     "touchpad-lock": qsTr("Touchpad Lock"),
+    "camera": qsTr("Camera"),
     "panel-logo-backlight": qsTr("Panel logo backlight"),
     "ports-backlight": qsTr("Ports backlight"),
     "white-keyboard-backlight": qsTr("Keyboard backlight")

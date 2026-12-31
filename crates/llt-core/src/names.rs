@@ -15,6 +15,7 @@ pub fn feature(id: FeatureId) -> &'static str {
         FeatureId::FnLock => "Fn Lock",
         FeatureId::WinKey => "Windows Key Lock",
         FeatureId::TouchpadLock => "Touchpad Lock",
+        FeatureId::Camera => "Camera",
         FeatureId::PanelLogoBacklight => "Panel logo backlight",
         FeatureId::PortsBacklight => "Ports backlight",
         FeatureId::WhiteKeyboardBacklight => "Keyboard backlight",

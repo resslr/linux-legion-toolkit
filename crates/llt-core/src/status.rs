@@ -11,8 +11,6 @@ use crate::{
     tuning::{self, Limit},
 };
 
-const LENOVO: &str = "LENOVO";
-
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Status {
     pub machine: Machine,
@@ -39,7 +37,7 @@ impl Status {
         }
         let machine = Machine::read(sys)?;
         Ok(Self {
-            driver: (machine.vendor == LENOVO).then(|| Driver::read(sys)),
+            driver: machine.is_lenovo().then(|| Driver::read(sys)),
             machine,
             features: found,
             limits: tuning::limits(sys),

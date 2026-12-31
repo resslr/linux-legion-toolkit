@@ -425,6 +425,7 @@ impl Input {
             | FeatureId::FnLock
             | FeatureId::WinKey
             | FeatureId::TouchpadLock
+            | FeatureId::Camera
             | FeatureId::PanelLogoBacklight
             | FeatureId::PortsBacklight => &OFF_ON,
             FeatureId::HybridMode => &GPU_MODES,

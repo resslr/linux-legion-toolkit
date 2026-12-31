@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication
 REPOSITORY = Path(__file__).resolve().parent.parent
 LLT_NAMES = REPOSITORY / "gui" / "test_llt_names.txt"
 CORE_NAMES = REPOSITORY / "crates" / "llt-core" / "src" / "names.rs"
-ONLY_HERE = {"Unknown effect"}
+ONLY_HERE = {"Camera", "Unknown effect"}
 
 
 def setUpModule():
@@ -35,7 +35,7 @@ def llt_names():
 
 
 def core_names():
-    return set(re.findall(r'(?:=>|",) "([A-Za-z][^"]*)"', CORE_NAMES.read_text())) - ONLY_HERE
+    return set(re.findall(r'(?:=>|",) "([A-Za-z][^"]*)"', CORE_NAMES.read_text()))
 
 
 class NamesMatchLltTest(unittest.TestCase):
@@ -53,15 +53,15 @@ class NamesMatchLltTest(unittest.TestCase):
             " ...Object.values(rgbSpeeds), ...Object.values(rgbBrightness)])"
         )
         self.assertGreater(len(names), 50)
-        self.assertEqual(set(names) - self.llt, set())
+        self.assertEqual(set(names) - self.llt - ONLY_HERE, set())
 
     def test_discrete_gpu(self):
         names = labels("Object.values(names)", "GpuLabels.js")
-        self.assertEqual(set(names) - self.llt, set())
+        self.assertEqual(set(names) - self.llt - ONLY_HERE, set())
 
     def test_service_and_command_line(self):
         self.assertGreater(len(core_names()), 40)
-        self.assertEqual(core_names() - self.llt, set())
+        self.assertEqual(core_names() - self.llt - ONLY_HERE, set())
 
 
 class KeyboardLayoutsTest(unittest.TestCase):

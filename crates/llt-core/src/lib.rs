@@ -1,4 +1,5 @@
 pub mod battery;
+mod camera;
 pub mod charger;
 pub mod custom;
 mod driver;

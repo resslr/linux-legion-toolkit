@@ -9,7 +9,7 @@ use std::{
 use serde::Serialize;
 
 use crate::{
-    Error, Result, Sysfs, battery, gpu, instant_boot,
+    Error, Result, Sysfs, battery, camera, gpu, instant_boot,
     lights::{PANEL_LOGO, PORTS},
     white_backlight,
 };
@@ -63,13 +63,14 @@ pub enum FeatureId {
     FnLock,
     WinKey,
     TouchpadLock,
+    Camera,
     PanelLogoBacklight,
     PortsBacklight,
     WhiteKeyboardBacklight,
 }
 
 impl FeatureId {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::PowerMode,
         Self::Battery,
         Self::HybridMode,
@@ -80,6 +81,7 @@ impl FeatureId {
         Self::FnLock,
         Self::WinKey,
         Self::TouchpadLock,
+        Self::Camera,
         Self::PanelLogoBacklight,
         Self::PortsBacklight,
         Self::WhiteKeyboardBacklight,
@@ -97,6 +99,7 @@ impl FeatureId {
             Self::FnLock => "fn-lock",
             Self::WinKey => "win-key",
             Self::TouchpadLock => "touchpad-lock",
+            Self::Camera => "camera",
             Self::PanelLogoBacklight => "panel-logo-backlight",
             Self::PortsBacklight => "ports-backlight",
             Self::WhiteKeyboardBacklight => "white-keyboard-backlight",
@@ -155,6 +158,7 @@ pub fn read(sys: &Sysfs, id: FeatureId) -> Result<Feature> {
         FeatureId::FnLock => FN_LOCK.read(sys)?,
         FeatureId::WinKey => WIN_KEY.read(sys)?,
         FeatureId::TouchpadLock => TOUCHPAD_LOCK.read(sys)?,
+        FeatureId::Camera => camera::read(sys)?,
         FeatureId::PanelLogoBacklight => PANEL_LOGO.read(sys)?,
         FeatureId::PortsBacklight => PORTS.read(sys)?,
         FeatureId::WhiteKeyboardBacklight => white_backlight::read(sys)?,
@@ -211,6 +215,7 @@ pub fn set_through(
         FeatureId::FnLock => FN_LOCK.write(sys, value)?,
         FeatureId::WinKey => WIN_KEY.write(sys, value)?,
         FeatureId::TouchpadLock => TOUCHPAD_LOCK.write(sys, value)?,
+        FeatureId::Camera => camera::write(sys, value)?,
         FeatureId::PanelLogoBacklight => PANEL_LOGO.write(sys, value)?,
         FeatureId::PortsBacklight => PORTS.write(sys, value)?,
         FeatureId::WhiteKeyboardBacklight => white_backlight::write(sys, value, ask_desktop)?,

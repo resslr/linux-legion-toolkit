@@ -24,6 +24,7 @@
 - **Macro**: number pad keys that play recorded keys, clicks and pointer movements.
 - **Keyboard and startup**: Fn Lock, Windows Key Lock, Touchpad Lock, Always on USB, Instant Boot and
   Flip To Start.
+- **Camera**: disconnect the built-in camera, by hand or with an action.
 - **Tray icon and command line**: change modes without opening the window, or with `llt`.
 
 It hides settings that your laptop or its driver does not support.

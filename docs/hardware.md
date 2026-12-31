@@ -100,6 +100,19 @@ How `lltd` talks to the laptop, and what was learned about Lenovo's firmware and
   firmware has no such light, although the driver still registers it (83KY), so the
   feature is hidden then.
 
+## Camera
+
+- The switch is `authorized` of the USB device: the kernel disconnects the camera from its driver, so
+  no app finds it. It does not use `camera_power` of `ideapad_laptop`, because that reads 0 on the
+  83KY while the camera works.
+- A camera counts as built in if `removable` is `fixed` and `descriptors` contains a video interface.
+  The interfaces themselves are gone while the camera is off, the descriptors stay. All built-in
+  cameras are switched together, and one that is on means on.
+- Nothing is stored, so the camera is on again after a restart. It can also come back if the laptop
+  connects it anew, for example after sleep.
+- It is a convenience and no protection from programs of the user, because they may ask `lltd` to
+  turn it on again without a password, like every other setting.
+
 ## Battery and charger
 
 - Battery values that no driver reports are left out. Power is positive while charging.

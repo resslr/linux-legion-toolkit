@@ -130,6 +130,15 @@ impl Fake {
         fs::write(path, descriptor).unwrap();
     }
 
+    fn add_usb(&self, name: &str, removable: &str, class: u8) {
+        let device = format!("bus/usb/devices/{name}");
+        self.set(&format!("{device}/removable"), removable);
+        self.set(&format!("{device}/authorized"), "1");
+        let descriptors = [9, 4, 0, 0, 1, class, 1, 0, 0];
+        let path = self.0.path().join(device).join("descriptors");
+        fs::write(path, descriptors).unwrap();
+    }
+
     fn set(&self, path: &str, value: &str) {
         let path = self.0.path().join(path);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -278,6 +287,37 @@ fn switches_of_other_models_need_their_attribute() {
             assert_eq!(fake.value(id), value);
         }
     }
+}
+
+#[test]
+fn the_camera_switch_only_touches_built_in_cameras() {
+    let (fake, id) = (Fake::full(), FeatureId::Camera);
+    let authorized = |name: &str| {
+        let value = fake.get(&format!("bus/usb/devices/{name}/authorized"));
+        value.trim().to_owned()
+    };
+    let unsupported = || matches!(features::read(&fake.sys(), id), Err(Error::Unsupported(_)));
+    fake.add_usb("3-1", "removable", 0x0e);
+    fake.add_usb("3-2", "fixed", 0x03);
+    assert!(unsupported());
+
+    fake.add_usb("3-3", "fixed", 0x0e);
+    fake.add_usb("3-4", "fixed", 0x0e);
+    assert_eq!(fake.value(id), "on");
+    features::set(&fake.sys(), id, "off").unwrap();
+    assert_eq!(fake.value(id), "off");
+    assert_eq!(
+        ["3-1", "3-2", "3-3", "3-4"].map(authorized),
+        ["1", "1", "0", "0"]
+    );
+
+    fake.set("bus/usb/devices/3-4/authorized", "1");
+    assert_eq!(fake.value(id), "on");
+    features::set(&fake.sys(), id, "on").unwrap();
+    assert_eq!(authorized("3-3"), "1");
+
+    fake.set("class/dmi/id/sys_vendor", "Other");
+    assert!(unsupported());
 }
 
 #[test]

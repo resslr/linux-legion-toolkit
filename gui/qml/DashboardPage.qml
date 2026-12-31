@@ -223,11 +223,11 @@ ScrollPage {
 
     SectionTitle {
         text: qsTr("Input")
-        visible: root.has("fn-lock", "win-key", "touchpad-lock")
+        visible: root.has("fn-lock", "win-key", "touchpad-lock", "camera")
     }
 
     Group {
-        visible: root.has("fn-lock", "win-key", "touchpad-lock")
+        visible: root.has("fn-lock", "win-key", "touchpad-lock", "camera")
 
         ToggleRow {
             backend: root.backend
@@ -261,6 +261,19 @@ ScrollPage {
             icon: "input-touchpad-symbolic"
             title: Labels.featureName(feature)
             summary: qsTr("Turns the touchpad off. You need a mouse or the keyboard to turn it back on.")
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            visible: root.has("camera") && root.has("fn-lock", "win-key", "touchpad-lock")
+        }
+
+        ToggleRow {
+            backend: root.backend
+            feature: "camera"
+            icon: "camera-web-symbolic"
+            title: Labels.featureName(feature)
+            summary: qsTr("When off, no app can use the built-in camera. It is on again after a restart.")
         }
     }
 }
