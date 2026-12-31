@@ -7,27 +7,15 @@ pub fn feature(id: FeatureId) -> &'static str {
     match id {
         FeatureId::PowerMode => "Power Mode",
         FeatureId::Battery => "Battery Mode",
-        FeatureId::HybridMode => "GPU Working Mode",
         FeatureId::AlwaysOnUsb => "Always on USB",
-        FeatureId::InstantBoot => "Instant Boot",
-        FeatureId::FlipToStart => "Flip To Start",
-        FeatureId::OverDrive => "Over Drive",
         FeatureId::FnLock => "Fn Lock",
-        FeatureId::WinKey => "Windows Key Lock",
-        FeatureId::TouchpadLock => "Touchpad Lock",
         FeatureId::Camera => "Camera",
-        FeatureId::PanelLogoBacklight => "Panel logo backlight",
-        FeatureId::PortsBacklight => "Ports backlight",
         FeatureId::WhiteKeyboardBacklight => "Keyboard backlight",
     }
 }
 
 pub fn value(id: FeatureId, value: &str) -> &str {
     match (id, value) {
-        (FeatureId::HybridMode, "on") => "Hybrid",
-        (FeatureId::HybridMode, "onigpuonly") => "Hybrid-iGPU",
-        (FeatureId::HybridMode, "onauto") => "Hybrid-Auto",
-        (FeatureId::HybridMode, "off") => "dGPU",
         (_, "quiet") => "Quiet",
         (_, "balance") => "Balance",
         (_, "performance") => "Performance",
@@ -36,9 +24,6 @@ pub fn value(id: FeatureId, value: &str) -> &str {
         (_, "conservation") => "Conservation",
         (_, "normal") => "Normal",
         (_, "rapidcharge") => "Rapid Charge",
-        (_, "acadapter") => "AC Adapter",
-        (_, "usbpowerdelivery") => "USB Power Delivery",
-        (_, "acadapterandusbpowerdelivery") => "AC and USB PD",
         (_, "on") => "On",
         (_, "off") => "Off",
         (_, "low") => "Low",
@@ -90,7 +75,6 @@ pub fn sensor(name: &str) -> &str {
         "Fan 1" => "CPU Fan",
         "Fan 2" => "GPU Fan",
         "Fan 4" => "System Fan",
-        "IC" => "Motherboard",
         _ => name,
     }
 }

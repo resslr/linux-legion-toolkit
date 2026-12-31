@@ -6,14 +6,12 @@ const triggers = [
     {
         name: qsTr("Power"),
         kinds: {
-            "charger-connected": { icon: "battery-full-charging", about: qsTr("When you plug in a charger, also a weak one.") },
+            "charger-connected": { icon: "battery-full-charging", about: qsTr("When you plug in a charger.") },
             "charger-disconnected": { icon: "battery-good", about: qsTr("When the laptop starts to run on battery.") },
-            "low-wattage-charger-connected": { icon: "battery-low-charging", about: qsTr("About 10 seconds after you plug in a charger that is too weak for full performance.") },
             "battery-below": { icon: "battery-low", about: qsTr("When the charge falls below the percentage you choose.") },
             "battery-above": { icon: "battery-full", about: qsTr("When the charge rises above the percentage you choose.") },
             "power-mode": { icon: "speedometer", about: qsTr("When it changes to the mode you choose, also with Fn+Q.") },
-            "custom-preset": { icon: "document-properties", about: qsTr("When Custom Mode is on and starts to use the preset you choose.") },
-            "gpu-mode": { icon: "monitor-symbolic", about: qsTr("When you first log in after changing to the mode you choose.") }
+            "custom-preset": { icon: "document-properties", about: qsTr("When Custom Mode is on and starts to use the preset you choose.") }
         }
     },
     {
@@ -81,9 +79,7 @@ const steps = [
             "custom-preset": { icon: "document-properties", about: qsTr("Turns on Custom Mode with the preset you choose.") },
             "cycle-custom-preset": { icon: "media-playlist-repeat", about: qsTr("Switches to your next Custom Mode preset. If Custom Mode is off, it stays off.") },
             "battery": { icon: "battery-good", about: qsTr("Chooses how the battery is charged.") },
-            "always-on-usb": { icon: "drive-removable-media-usb-symbolic", about: qsTr("Whether USB devices are charged while the laptop is off or asleep.") },
-            "instant-boot": { icon: "system-shutdown-symbolic", about: qsTr("Whether the laptop turns on when a charger is connected.") },
-            "flip-to-start": { icon: "computer-laptop-symbolic", about: qsTr("Whether the laptop turns on when you open the lid.") }
+            "always-on-usb": { icon: "drive-removable-media-usb-symbolic", about: qsTr("Whether USB devices are charged while the laptop is off or asleep.") }
         }
     },
     {
@@ -94,7 +90,6 @@ const steps = [
             "resolution": { icon: "zoom-fit-best", about: qsTr("Changes the resolution of the built-in display.") },
             "dpi": { icon: "font-size-up", about: qsTr("Size of text and windows on the built-in display.") },
             "hdr": { icon: "contrast-symbolic", about: qsTr("More contrast and more accurate colors on the built-in display.") },
-            "over-drive": { icon: "video-display-brightness", about: qsTr("Whether the built-in display responds faster to motion.") },
             "turn-off-displays": { icon: "video-off-symbolic", about: qsTr("Turns off all displays. Moving the mouse or pressing a key wakes them up.") }
         }
     },
@@ -121,11 +116,7 @@ const steps = [
             "lighting-profile": { icon: "input-keyboard-symbolic", about: qsTr("Switches to a profile of the Lighting page.") },
             "rgb-keyboard-preset": { icon: "input-keyboard-symbolic", about: qsTr("Switches to a preset of the Lighting page, or turns the light off.") },
             "white-keyboard-backlight": { icon: "input-keyboard-symbolic", about: qsTr("Turns the light of the keyboard on or off, or sets how bright it is.") },
-            "panel-logo-backlight": { icon: "computer-laptop-symbolic", about: qsTr("Turns the light on the lid on or off.") },
-            "ports-backlight": { icon: "drive-removable-media-usb-symbolic", about: qsTr("Turns the light of the ports on the back on or off.") },
             "fn-lock": { icon: "input-keyboard-symbolic", about: qsTr("Whether F1 to F12 use their second function without holding Fn.") },
-            "win-key": { icon: "object-locked", about: qsTr("Whether the Windows key of the built-in keyboard is disabled.") },
-            "touchpad-lock": { icon: "input-touchpad-symbolic", about: qsTr("Whether the touchpad is disabled.") },
             "camera": { icon: "camera-web-symbolic", about: qsTr("Connects or disconnects the built-in camera. Apps that use it lose the picture.") }
         }
     },

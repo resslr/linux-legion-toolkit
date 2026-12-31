@@ -77,14 +77,6 @@ class BackendTest(unittest.TestCase):
             self.backend.calls.clear()
             self.backend._refreshing = False
 
-    def test_gpu_mode_keeps_its_value_until_the_restart(self):
-        gpu = {"id": "hybrid-mode", "value": "on", "choices": [], "requested": None}
-        self.backend._set("features", {"hybrid-mode": gpu})
-        self.backend.setFeature("hybrid-mode", "off")
-        self.backend.answer()
-        shown = self.backend._get("features")["hybrid-mode"]
-        self.assertEqual((shown["value"], shown["requested"]), ("on", "off"))
-
     def test_repeated_clicks_send_one_change(self):
         self.backend.setFeature("fn-lock", "on")
         self.backend.setFeature("fn-lock", "off")

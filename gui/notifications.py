@@ -96,14 +96,6 @@ class Notifier(QObject):
             self,
             SLOT("power_mode_changed(QString)"),
         )
-        service_bus.connect(
-            APP_ID,
-            OBJECT_PATH,
-            INTERFACE,
-            "LowWattageChargerConnected",
-            self,
-            SLOT("low_wattage_charger_connected()"),
-        )
         system_bus.connect(
             UPOWER,
             "/org/freedesktop/UPower",
@@ -134,15 +126,6 @@ class Notifier(QObject):
                 self.tr("AC adapter disconnected")
                 if on_battery
                 else self.tr("AC adapter connected")
-            )
-
-    @Slot()
-    def low_wattage_charger_connected(self):
-        self._backend.refresh()
-        if self._settings.get("notify-weak-charger"):
-            self._charger.show(
-                self.tr("AC adapter connected (Low wattage)"),
-                self.tr("It is too weak for full performance."),
             )
 
     def show_problem(self, text):

@@ -8,8 +8,6 @@ use std::{
     time::Duration,
 };
 
-use llt_core::charger;
-
 use crate::{
     causes::{Causes, Chain},
     clock::{Clock, LocalTime, PassedMinutes},
@@ -27,7 +25,6 @@ use crate::{
 
 const PROCESS_INTERVAL: Duration = Duration::from_secs(5);
 const BATTERY_INTERVAL: Duration = Duration::from_secs(60);
-const CHARGER_INTERVAL: Duration = Duration::from_secs(30);
 const RESUME_SETTLE: Duration = Duration::from_secs(4);
 const CUSTOM_MODE: &str = "godmode";
 const LONGEST_CATCH_UP: i64 = 5;
@@ -37,7 +34,6 @@ pub type Outcome = Result<Option<String>, String>;
 
 pub trait Host {
     fn hardware(&self) -> Hardware;
-    fn low_wattage_charger(&self) -> Option<bool>;
     fn processes(&self, names: &BTreeSet<String>) -> Processes;
     fn perform(&self, step: &Step) -> Outcome;
     fn hold_sleep(&self, hold: bool);
@@ -46,7 +42,6 @@ pub trait Host {
     fn follow_desktop(&self, wanted: &Wanted) -> Seen;
     fn usb_devices(&self) -> BTreeSet<String>;
     fn active_preset(&self) -> Option<String>;
-    fn gpu_modes(&self) -> GpuModes;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,12 +49,6 @@ pub struct Playing {
     pub run: u64,
     pub step: usize,
     pub number: u8,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct GpuModes {
-    pub before: Option<String>,
-    pub now: Option<String>,
 }
 
 pub enum Message {
@@ -88,7 +77,6 @@ struct Needs {
     games: bool,
     lock: bool,
     battery: bool,
-    charger_wattage: bool,
     time: bool,
     sleep: bool,
     sun: bool,
@@ -107,7 +95,6 @@ impl Needs {
                 Trigger::Game(_) => needs.games = true,
                 Trigger::Locked(_) => needs.lock = true,
                 Trigger::BatteryBelow(_) | Trigger::BatteryAbove(_) => needs.battery = true,
-                Trigger::LowWattageCharger => needs.charger_wattage = true,
                 Trigger::Time { .. } | Trigger::TimeRange { .. } => needs.time = true,
                 Trigger::Moment(Moment::Sleep) => needs.sleep = true,
                 Trigger::Moment(Moment::Sunrise | Moment::Sunset) | Trigger::Daylight(_) => {
@@ -173,14 +160,12 @@ pub struct Engine<H, C, R> {
     program: Program,
     needs: Needs,
     world: World,
-    charger: charger::Watch,
     ready: bool,
     sleeping: bool,
     active: Vec<Active>,
     pace: BTreeMap<String, Pace>,
     next_processes: Duration,
     next_battery: Duration,
-    next_charger: Duration,
     next_minute: Duration,
     next_periods: BTreeMap<u32, Duration>,
     causes: Causes,
@@ -198,14 +183,12 @@ impl<H: Host, C: Clock, R: Reporter> Engine<H, C, R> {
             program: Program::default(),
             needs: Needs::default(),
             world: World::default(),
-            charger: charger::Watch::default(),
             ready: false,
             sleeping: false,
             active: Vec::new(),
             pace: BTreeMap::new(),
             next_processes: Duration::ZERO,
             next_battery: Duration::ZERO,
-            next_charger: Duration::ZERO,
             next_minute: Duration::ZERO,
             next_periods: BTreeMap::new(),
             causes: Causes::default(),
@@ -256,13 +239,10 @@ impl<H: Host, C: Clock, R: Reporter> Engine<H, C, R> {
                 self.look_at_hardware();
                 self.look_at_processes();
                 self.look_at_clock();
-                let gpu = self.host.gpu_modes();
-                self.world.gpu_mode = gpu.now;
                 self.plan_periods();
                 self.ready = true;
                 if startup {
-                    let mut before = self.world.clone();
-                    before.gpu_mode = gpu.before;
+                    let before = self.world.clone();
                     self.fire_since(&before, Happening::Moment(Moment::Startup));
                 }
             }
@@ -288,9 +268,6 @@ impl<H: Host, C: Clock, R: Reporter> Engine<H, C, R> {
             if self.needs.battery {
                 wakes.push(self.next_battery);
             }
-            if self.watches_charger() {
-                wakes.push(self.next_charger);
-            }
             if self.needs.time {
                 wakes.push(self.next_minute);
             }
@@ -311,9 +288,7 @@ impl<H: Host, C: Clock, R: Reporter> Engine<H, C, R> {
         if self.needs.processes() && now >= self.next_processes {
             self.look_at_processes();
         }
-        if self.needs.battery && now >= self.next_battery
-            || self.watches_charger() && now >= self.next_charger
-        {
+        if self.needs.battery && now >= self.next_battery {
             self.look_at_hardware();
         }
     }
@@ -325,7 +300,6 @@ impl<H: Host, C: Clock, R: Reporter> Engine<H, C, R> {
     fn look_at_hardware_after(&mut self, chain: &Chain) {
         self.next_battery = self.clock.now() + BATTERY_INTERVAL;
         let mut seen = self.host.hardware();
-        let low_wattage = self.look_at_charger(seen.charger);
         let enters_custom_mode = seen.power_mode.as_deref() == Some(CUSTOM_MODE)
             && self.world.power_mode != seen.power_mode;
         let outdated =
@@ -338,7 +312,6 @@ impl<H: Host, C: Clock, R: Reporter> Engine<H, C, R> {
         }
         self.change_caused_by(chain, |world| {
             world.see(seen);
-            world.low_wattage = low_wattage.or(world.low_wattage);
             world.active_preset = preset.or_else(|| world.active_preset.take());
         });
     }
@@ -355,24 +328,6 @@ impl<H: Host, C: Clock, R: Reporter> Engine<H, C, R> {
             let seen = self.host.usb_devices();
             self.change(|world| world.usb = Some(seen));
         }
-    }
-
-    fn watches_charger(&self) -> bool {
-        self.needs.charger_wattage && (self.charger.settling() || self.world.charger == Some(true))
-    }
-
-    fn look_at_charger(&mut self, connected: Option<bool>) -> Option<bool> {
-        if !self.needs.charger_wattage {
-            return None;
-        }
-        let now = self.clock.now();
-        let low_wattage = self.charger.see(self.host.low_wattage_charger(), now);
-        if self.charger.settling() || connected != self.world.charger {
-            self.next_charger = now + charger::SETTLE;
-        } else if self.next_charger <= now {
-            self.next_charger = now + CHARGER_INTERVAL;
-        }
-        low_wattage
     }
 
     fn look_at_processes(&mut self) {
@@ -813,16 +768,9 @@ impl<H: Host, C: Clock, R: Reporter> Engine<H, C, R> {
         if !self.needs.lock {
             self.world.locker = None;
         }
-        if !self.needs.charger_wattage {
-            self.charger = charger::Watch::default();
-            self.world.low_wattage = None;
-        }
         self.program = program;
         self.pace.clear();
         self.host.hold_sleep(self.needs.sleep);
-        if self.needs.charger_wattage {
-            self.look_at_hardware();
-        }
         self.look_at_processes();
     }
 }

@@ -12,7 +12,6 @@ RestartSec=5
 RestartPreventExitStatus=3
 RuntimeDirectory=llt-agent
 RuntimeDirectoryPreserve=restart
-StateDirectory=llt-agent
 LockPersonality=yes
 NoNewPrivileges=yes
 RestrictAddressFamilies=AF_UNIX AF_NETLINK

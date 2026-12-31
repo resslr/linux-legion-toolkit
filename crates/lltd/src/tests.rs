@@ -13,9 +13,9 @@ use tempfile::TempDir;
 use super::Hardware;
 
 const PROFILE: &str = "firmware/acpi/platform_profile";
-const LEGION: &str = "bus/platform/drivers/legion/legion";
-const LENOVO: [u8; 10] = [1, 2, 3, 4, 5, 6, 7, 8, 8, 8];
-const SLOW: [u8; 10] = [1, 1, 1, 1, 1, 1, 1, 1, 3, 5];
+const LIMIT: &str = "class/firmware-attributes/lenovo-wmi-other-0/attributes/ppt_pl1_spl";
+const DEFAULT_WATTS: i32 = 70;
+const SLOW_WATTS: i32 = 55;
 
 const WHITE_LIGHT: &str =
     "bus/platform/drivers/ideapad_acpi/VPC2004:00/leds/platform::kbd_backlight";
@@ -51,17 +51,20 @@ impl Laptop {
             laptop.path(&format!("{handler}/profile")),
         )
         .unwrap();
-        laptop.set(&format!("{LEGION}/fancurve_speed_unit"), "level");
-        laptop.set("class/hwmon/hwmon9/name", "legion_hwmon");
-        for (index, level) in LENOVO.iter().enumerate() {
-            let pwm = u32::from(*level) * 255 / 10;
-            laptop.set(
-                &format!("class/hwmon/hwmon9/pwm1_auto_point{}_pwm", index + 1),
-                &pwm.to_string(),
-            );
+        for (name, value) in [
+            ("current", DEFAULT_WATTS),
+            ("default", DEFAULT_WATTS),
+            ("min", 50),
+            ("max", 110),
+        ] {
+            laptop.set(&format!("{LIMIT}/{name}_value"), &value.to_string());
         }
-        laptop.hardware.save_in_use("", slow("Slow")).unwrap();
-        assert_eq!(laptop.levels(), SLOW);
+        laptop.set(&format!("{LIMIT}/scalar_increment"), "1");
+        laptop
+            .hardware
+            .save_in_use("", preset("Slow", SLOW_WATTS))
+            .unwrap();
+        assert_eq!(laptop.watts(), SLOW_WATTS);
         laptop
     }
 
@@ -79,8 +82,8 @@ impl Laptop {
         custom::read(&self.hardware.sys, &self.hardware.state).unwrap()
     }
 
-    fn levels(&self) -> [u8; 10] {
-        self.custom().fan_curve.unwrap().levels
+    fn watts(&self) -> i32 {
+        self.custom().limits[0].value
     }
 
     fn mode(&self) -> String {
@@ -96,34 +99,15 @@ impl Laptop {
     }
 
     fn block_state(&self, state: &Path) {
-        for file in ["custom-mode.new", "fan-curve-replaced.new"] {
-            fs::create_dir(state.join(file)).unwrap();
-        }
+        fs::create_dir(state.join("custom-mode.new")).unwrap();
     }
 }
 
-fn slow(name: &str) -> custom::Preset {
+fn preset(name: &str, watts: i32) -> custom::Preset {
     custom::Preset {
         name: name.into(),
-        limits: Default::default(),
-        fan_curve: Some(SLOW),
+        limits: [("ppt_pl1_spl".into(), watts)].into(),
     }
-}
-
-#[test]
-fn a_missing_preset_does_not_keep_the_custom_curve() {
-    let laptop = Laptop::in_custom_mode();
-    assert!(laptop.hardware.activate(Some("Gone")).is_err());
-    laptop.choose("quiet");
-    assert_eq!(laptop.levels(), LENOVO);
-}
-
-#[test]
-fn extreme_starts_with_lenovos_curve() {
-    let laptop = Laptop::in_custom_mode();
-    laptop.choose("extreme");
-    assert_eq!(laptop.levels(), LENOVO);
-    assert_eq!(laptop.mode(), "extreme");
 }
 
 #[test]
@@ -136,37 +120,42 @@ fn a_refused_extreme_keeps_the_preset() {
             .set_feature(FeatureId::PowerMode, "extreme")
             .is_err()
     );
-    assert_eq!((laptop.mode().as_str(), laptop.levels()), ("godmode", SLOW));
+    assert_eq!(laptop.mode(), "godmode");
+    assert!(hardware.custom_applied.load(Ordering::Relaxed));
 }
 
 #[test]
-fn the_curve_is_restored_after_the_service_restarts() {
+fn the_preset_is_applied_again_when_custom_mode_comes_back() {
     let laptop = Laptop::in_custom_mode();
-    laptop.set(PROFILE, "max-power");
     let restarted = Hardware {
         sys: laptop.hardware.sys.clone(),
         state: laptop.hardware.state.clone(),
         ..Hardware::default()
     };
-    restarted.keep_preset_applied();
-    assert_eq!(laptop.levels(), SLOW);
+    let forget = || laptop.set(&format!("{LIMIT}/current_value"), "80");
+    forget();
     laptop.set(PROFILE, "balanced");
     restarted.keep_preset_applied();
-    assert_eq!(laptop.levels(), LENOVO);
+    assert_eq!(laptop.watts(), 80);
+    laptop.set(PROFILE, "custom");
+    restarted.keep_preset_applied();
+    assert_eq!(laptop.watts(), SLOW_WATTS);
+    laptop.choose("quiet");
+    forget();
+    laptop.set(PROFILE, "custom");
+    laptop.hardware.keep_preset_applied();
+    assert_eq!(laptop.watts(), SLOW_WATTS);
 }
 
 #[test]
 fn a_preset_that_cannot_be_remembered_stays_applied() {
     let laptop = Laptop::in_custom_mode();
     laptop.block_state(&laptop.hardware.state);
-    let faster = custom::Preset {
-        fan_curve: Some(LENOVO),
-        ..slow("Fast")
-    };
+    let faster = preset("Fast", 100);
     let error = laptop.hardware.save_in_use("", faster).unwrap_err();
     assert!(error.to_string().contains("is applied"), "{error}");
     laptop.hardware.keep_preset_applied();
-    assert_eq!(laptop.levels(), LENOVO);
+    assert_eq!(laptop.watts(), 100);
     assert!(laptop.hardware.custom_applied.load(Ordering::Relaxed));
 }
 
@@ -180,7 +169,7 @@ fn the_power_service_is_asked_before_the_mode_is_written() {
         fs::write(&profile, "low-power").unwrap();
     }));
     laptop.choose("quiet");
-    assert_eq!((laptop.mode().as_str(), laptop.levels()), ("quiet", LENOVO));
+    assert_eq!(laptop.mode(), "quiet");
 }
 
 #[test]
@@ -233,31 +222,26 @@ fn the_white_backlight_is_written_when_the_desktop_does_nothing() {
 }
 
 #[test]
-fn a_charger_has_to_stay_weak_to_be_called_weak() {
-    let laptop = Laptop::in_custom_mode();
-    let weak = || laptop.hardware.look_at_charger().low_since().is_some();
-    laptop.set(&format!("{LEGION}/isacfitforoc"), "1");
-    assert!(!weak());
-    laptop.set(&format!("{LEGION}/isacfitforoc"), "0");
-    assert!(!weak());
-    assert!(laptop.hardware.look_at_charger().settling());
-}
-
-#[test]
 fn cycling_presets_applies_the_next_one_only_in_custom_mode() {
     let laptop = Laptop::in_custom_mode();
     let hardware = &laptop.hardware;
     let active = || laptop.custom().presets.active;
     assert_eq!(active(), "Slow");
     hardware.cycle_preset().unwrap();
-    assert_eq!((active().as_str(), laptop.levels()), ("Default", LENOVO));
+    assert_eq!(
+        (active().as_str(), laptop.watts()),
+        ("Default", DEFAULT_WATTS)
+    );
     hardware.cycle_preset().unwrap();
-    assert_eq!((active().as_str(), laptop.levels()), ("Slow", SLOW));
+    assert_eq!((active().as_str(), laptop.watts()), ("Slow", SLOW_WATTS));
 
     laptop.choose("quiet");
     hardware.cycle_preset().unwrap();
     assert_eq!(active(), "Default");
-    assert_eq!((laptop.mode().as_str(), laptop.levels()), ("quiet", LENOVO));
+    assert_eq!(
+        (laptop.mode().as_str(), laptop.watts()),
+        ("quiet", SLOW_WATTS)
+    );
 
     custom::delete(&hardware.sys, &hardware.state, "Slow").unwrap();
     hardware.cycle_preset().unwrap();

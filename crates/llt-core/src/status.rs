@@ -3,7 +3,6 @@ use serde::Serialize;
 use crate::{
     Error, Result, Sysfs,
     battery::{self, Battery},
-    driver::Driver,
     features::{self, Feature, FeatureId},
     lighting,
     machine::Machine,
@@ -21,7 +20,6 @@ pub struct Status {
     pub battery: Option<Battery>,
     pub problems: Vec<String>,
     pub lighting: bool,
-    pub driver: Option<Driver>,
 }
 
 impl Status {
@@ -35,10 +33,8 @@ impl Status {
                 Err(e) => problems.push(format!("{id}: {e}")),
             }
         }
-        let machine = Machine::read(sys)?;
         Ok(Self {
-            driver: machine.is_lenovo().then(|| Driver::read(sys)),
-            machine,
+            machine: Machine::read(sys)?,
             features: found,
             limits: tuning::limits(sys),
             fans: sensors::fans(sys),

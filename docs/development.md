@@ -65,34 +65,22 @@ packaging/appimage/build.sh      # needs podman, writes to target/appimage
 
 ## Rules
 
-- Prefer in-kernel drivers (`platform_profile`, `lenovo-wmi-*`, `ideapad_laptop`).
-  Use `legion_laptop` from
-  [LenovoLegionLinux](https://github.com/johnfanv2/LenovoLegionLinux) only for
-  what they lack.
+- Only use drivers of the kernel (`platform_profile`, `lenovo-wmi-*`, `ideapad_laptop`, `coretemp`,
+  `k10temp`). Nothing may need a driver that users have to install.
 - Feature names and values match LLT's CLI.
 - Report unexpected firmware values; never guess.
 - Code has no comments. Anything a reader must know goes in this folder.
 - Rules about what may be changed live in `llt-core` (`Choice::blocked`), so the
   service, CLI and app always agree.
-- Fan curves hold level indexes from 1 to 10, as in LLT. The `legion_laptop` source
-  links writing percentages on EC `0x5508` to thermal shutdowns, so `llt-core` only
-  touches a curve when the driver reports the unit `level`, never goes below LLT's
-  minimum (`1 1 1 1 1 1 1 1 3 5`) and refuses a curve that slows down with heat.
-- **Never turn `fan_fullspeed` on.** A wrong write left fans stuck until reboot.
-  Applying a preset turns it off, as LLT does: the flag can already be on, and then
-  the fans ignore the curve and run flat out as soon as custom mode starts. It is
-  cleared before anything else, because the fans need about a minute to slow down.
+- **Never write to the fans.** The firmware controls them. A wrong write once left them stuck until the
+  next restart.
 
 ## What is supported
 
-- Read: power mode, battery mode, hybrid mode, always-on USB, instant boot, flip to start,
-  over drive, Fn lock, Windows key lock, touchpad lock, camera, lid logo and port lights, custom mode
-  limits, fans, temperatures, battery.
-- Change: power mode, battery mode, always-on USB, instant boot, flip to start, over drive,
-  Fn lock, Windows key lock, touchpad lock, camera, lid logo and port lights, and GPU mode between Hybrid
-  and dGPU (after a restart).
-- Custom mode (LLT's `godmode`): presets with power limits, temperature limits and
-  a fan curve.
+- Read: power mode, battery mode, always-on USB, Fn lock, camera, custom mode limits, fan speeds,
+  CPU temperature, battery.
+- Change: power mode, battery mode, always-on USB, Fn lock, camera.
+- Custom mode (LLT's `godmode`): presets with power limits and temperature limits.
 
 As in LLT, `performance`, `extreme` and `godmode` need the power adapter, and BIOS families
 that mishandle a direct mode switch go through an intermediate mode.
@@ -112,13 +100,10 @@ that mishandle a direct mode switch go through an intermediate mode.
 Known difference: LLT has three always-on USB states, `ideapad_laptop` only
 exposes off and on.
 
-Hybrid-iGPU and Hybrid-Auto are blocked on purpose. The firmware sends an eject
-request for the GPU, at once if it is asleep (`HTPL` in the DSDT), and the kernel then
-removes it even while programs have it open. Hybrid already lets it reach D3cold.
-The mux (`gsync`) is a BIOS setting: it reads back the old value until the restart, so
-`lltd` notes the request with the boot ID in `/var/lib/lltd/gpu-mode.json`.
-
-Flip To Start, Over Drive and Instant Boot have only been tested against fake folders, and the
-low wattage warning without such a charger.
+Not supported anymore, because it was done with a driver outside the kernel: fan curves, GPU Working
+Mode, Windows Key Lock, Touchpad Lock, Instant Boot, Flip To Start, Over Drive, the lid logo, port
+lights and the warning about weak chargers. Up to 0.1.1 they used `legion_laptop`. `retired.rs` in `llt-agent` keeps the names of the removed
+triggers and steps, because one unknown name would make the whole file with the user's actions
+unreadable. They never start or change anything, and the app does not offer them for new ones.
 
 Not ported from LLT's GPU window: voltage cap and lock, P-state lock and restarting the GPU.

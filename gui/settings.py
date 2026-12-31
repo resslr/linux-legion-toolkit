@@ -6,8 +6,6 @@ DEFAULTS = {
     "keep-in-tray": False,
     "notify-power-mode": True,
     "notify-charger": False,
-    "notify-weak-charger": True,
-    "driver-hint-hidden": "",
     "window-width": 0,
     "window-height": 0,
 }

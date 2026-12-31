@@ -6,6 +6,7 @@ use crate::{
     closing,
     desktop_step::{self, DesktopStep},
     macros::Action,
+    retired,
     spec::{self, Field, Input, Item, Kind},
 };
 
@@ -16,7 +17,6 @@ const RGB_PRESETS: [(&str, &str); 5] = [
     ("3", "Preset 3"),
     ("4", "Preset 4"),
 ];
-const NEEDS_RESTART: FeatureId = FeatureId::HybridMode;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Step {
@@ -34,6 +34,7 @@ pub enum Step {
     Program(Vec<String>),
     QuickAction(String),
     Macro(Action),
+    Retired,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -75,12 +76,6 @@ pub struct NamedStep {
 }
 
 pub fn read(kinds: &[Kind<Step>], item: &Item) -> Result<NamedStep, String> {
-    if item.kind == NEEDS_RESTART.name() {
-        return Err(format!(
-            ": {} needs a restart, so an action cannot change it.",
-            names::feature(NEEDS_RESTART)
-        ));
-    }
     let kind = spec::find(kinds, item)?;
     let step = kind.read(item)?;
     if let Step::Desktop(DesktopStep::CloseApps(names)) = &step
@@ -116,7 +111,6 @@ pub fn kinds() -> Vec<Kind<Step>> {
     };
     let mut kinds: Vec<_> = FeatureId::ALL
         .into_iter()
-        .filter(|id| *id != NEEDS_RESTART)
         .map(|id| {
             Kind::new(
                 id.name(),
@@ -234,5 +228,6 @@ pub fn kinds() -> Vec<Kind<Step>> {
             |item| Step::Macro(Action::read(&item.text("action"))),
         ),
     ]);
+    kinds.extend(retired::steps());
     kinds
 }

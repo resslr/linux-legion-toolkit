@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use llt_core::{Error, FeatureId, battery, charger, custom::NO_CUSTOM_MODE, features, lighting};
+use llt_core::{Error, FeatureId, battery, custom::NO_CUSTOM_MODE, features, lighting};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -9,7 +9,7 @@ use crate::{
     clock, connectors, desktop, desktop_step,
     host::Laptop,
     macros::Action,
-    radios,
+    radios, retired,
     rules::Document,
     screens::BuiltIn,
     session::Support,
@@ -182,16 +182,13 @@ async fn trigger_choices(
         {
             missing("power adapter")
         }
-        "low-wattage-charger-connected" if charger::low_wattage(&laptop.sys).is_none() => Err(
-            Missing::for_good("This laptop does not report the wattage of its charger."),
-        ),
         "display-connected" | "display-disconnected"
             if connectors::external_display(&laptop.sys).is_none() =>
         {
             missing("display connector")
         }
         "custom-preset" => always_possible(preset_choices(laptop).await),
-        "gpu-mode" => gpu_mode_choices(laptop),
+        kind if retired::contains(kind) => Err(Missing::for_good(retired::REASON)),
         "user-inactive" | "user-active" => desktop(|support| &support.idle),
         "displays-on" | "displays-off" => desktop(|support| &support.displays),
         "hdr-on" | "hdr-off" => desktop(|support| &support.hdr),
@@ -228,6 +225,7 @@ async fn step_choices(laptop: &Laptop, kind: &str) -> Choices {
             ))
         }
         "macro" => Ok(Some(macro_choices(laptop))),
+        id if retired::contains(id) => Err(Missing::for_good(retired::REASON)),
         id => match id.parse() {
             Ok(feature) => feature_choices(laptop, feature),
             Err(_) => desktop_step::choices(laptop, id).await,
@@ -245,19 +243,6 @@ fn keyboard_choices(laptop: &Laptop, needed: lighting::Kind) -> Choices {
 
 fn place() -> Option<sun::Place> {
     sun::Place::of_zone(Path::new(sun::ZONES), &clock::zone()?)
-}
-
-fn gpu_mode_choices(laptop: &Laptop) -> Choices {
-    let modes = features::read(&laptop.sys, FeatureId::HybridMode)?;
-    let possible =
-        |found: &&features::Choice| found.blocked.is_none() || found.value == modes.value;
-    let names = |found: &features::Choice| {
-        let label = llt_core::names::value(FeatureId::HybridMode, &found.value).to_owned();
-        choice(&found.value, label, None)
-    };
-    Ok(Some(
-        modes.choices.iter().filter(possible).map(names).collect(),
-    ))
 }
 
 fn always_possible(choices: Choices) -> Choices {

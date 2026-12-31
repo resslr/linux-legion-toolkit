@@ -76,7 +76,6 @@ def compose(status, service_version="", root="/"):
             f"{machine['model']} ({machine['machine_type']}), BIOS {machine['bios']}",
             f"{machine['series']}, generation {machine['generation']}",
             f"Toolkit {VERSION}, service {service_version or UNKNOWN}",
-            f"Driver legion_laptop: {status.get('driver') or UNKNOWN}",
             f"Kernel {platform.release()}",
             f"{distribution()}, {desktop()}",
             f"Lighting controller: {', '.join(lighting_controllers(root)) or 'none'}",

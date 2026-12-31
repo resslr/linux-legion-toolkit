@@ -6,7 +6,6 @@ use std::{
 use llt_core::{
     Sysfs,
     battery::{self, Battery, Tracker},
-    charger,
 };
 use tempfile::TempDir;
 
@@ -25,12 +24,6 @@ impl Supplies {
         for (file, value) in values {
             fs::write(dir.join(file), format!("{value}\n")).unwrap();
         }
-    }
-
-    fn legion(&self, attr: &str, value: &str) {
-        let dir = self.0.path().join("bus/platform/drivers/legion/legion");
-        fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join(attr), value).unwrap();
     }
 
     fn read(&self) -> Option<Battery> {
@@ -71,7 +64,7 @@ fn a_full_battery_has_no_time_left_and_no_made_up_values() {
     assert_eq!(pack.manufacturer.as_deref(), Some("COSMX"));
     assert_eq!((pack.celsius, &pack.made), (None, &None));
     let adapter = battery.adapter.unwrap();
-    assert!(adapter.connected && !adapter.weak && adapter.usb_watts.is_none());
+    assert!(adapter.connected && adapter.usb_watts.is_none());
 }
 
 #[test]
@@ -175,11 +168,9 @@ fn several_batteries_are_added_up() {
 }
 
 #[test]
-fn weak_and_usb_chargers_are_recognized() {
+fn usb_chargers_are_recognized() {
     let supplies = Supplies::new();
     supplies.set("BAT0", &FULL);
-    supplies.legion("isacfitforoc", "0");
-    supplies.legion("powerchargemode", "1");
     supplies.set(
         "usb",
         &[
@@ -190,40 +181,12 @@ fn weak_and_usb_chargers_are_recognized() {
         ],
     );
     let adapter = || supplies.read().unwrap().adapter.unwrap();
-    assert!(adapter().weak);
     assert_eq!(adapter().usb_watts, Some(100.0));
     supplies.set("usb", &[("voltage_max", "17350000")]);
     assert_eq!(adapter().usb_watts, None);
     supplies.set("usb", &[("online", "0")]);
     supplies.set("ADP0", &[("online", "0")]);
-    assert!(!adapter().connected && !adapter().weak);
-}
-
-#[test]
-fn only_a_clear_answer_makes_a_charger_weak() {
-    let supplies = Supplies::new();
-    let low = || charger::low_wattage(&Sysfs::new(supplies.0.path()));
-    assert_eq!(low(), None);
-    for (fit, mode, expected) in [
-        ("1", "1", Some(false)),
-        ("0", "2", Some(true)),
-        ("0", "1", Some(true)),
-        ("1", "3", Some(true)),
-        ("1", "0", None),
-        ("0", "0", None),
-        ("?", "1", Some(false)),
-        ("?", "2", Some(true)),
-        ("0", "?", Some(true)),
-        ("?", "?", None),
-    ] {
-        supplies.legion("isacfitforoc", fit);
-        supplies.legion("powerchargemode", mode);
-        assert_eq!(low(), expected, "{fit} {mode}");
-    }
-    supplies.legion("isacfitforoc", "0");
-    supplies.legion("powerchargemode", "2");
-    supplies.set("ADP0", &[("online", "0")]);
-    assert_eq!(low(), Some(false));
+    assert!(!adapter().connected);
 }
 
 #[test]

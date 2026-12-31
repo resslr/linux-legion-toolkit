@@ -8,21 +8,12 @@ use std::{
 
 use serde::Serialize;
 
-use crate::{
-    Error, Result, Sysfs, battery, camera, gpu, instant_boot,
-    lights::{PANEL_LOGO, PORTS},
-    white_backlight,
-};
+use crate::{Error, Result, Sysfs, battery, camera, white_backlight};
 
-pub(crate) const LEGION: &str = "bus/platform/drivers/legion/legion";
 pub(crate) const IDEAPAD: &str = "bus/platform/drivers/ideapad_acpi/VPC2004:00";
-const OFF_ON: [&str; 2] = ["off", "on"];
-const ALWAYS_ON_USB: Flag = Flag::new(IDEAPAD, "usb_charging", false);
-const FN_LOCK: Flag = Flag::new(IDEAPAD, "fn_lock", false);
-const WIN_KEY: Flag = Flag::new(LEGION, "winkey", true);
-const TOUCHPAD_LOCK: Flag = Flag::new(LEGION, "touchpad", true);
-const FLIP_TO_START: Flag = Flag::new(LEGION, "flip_to_start", false);
-const OVER_DRIVE: Flag = Flag::new(LEGION, "overdrive", false);
+pub(crate) const OFF_ON: [&str; 2] = ["off", "on"];
+const ALWAYS_ON_USB: Flag = Flag::new("usb_charging");
+const FN_LOCK: Flag = Flag::new("fn_lock");
 const PROFILE: &str = "firmware/acpi/platform_profile";
 
 pub(crate) const POWER_MODES: [(&str, &str); 5] = [
@@ -55,35 +46,19 @@ fn to_kernel(table: &[(&'static str, &str)], value: &str) -> Option<&'static str
 pub enum FeatureId {
     PowerMode,
     Battery,
-    HybridMode,
     AlwaysOnUsb,
-    InstantBoot,
-    FlipToStart,
-    OverDrive,
     FnLock,
-    WinKey,
-    TouchpadLock,
     Camera,
-    PanelLogoBacklight,
-    PortsBacklight,
     WhiteKeyboardBacklight,
 }
 
 impl FeatureId {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 6] = [
         Self::PowerMode,
         Self::Battery,
-        Self::HybridMode,
         Self::AlwaysOnUsb,
-        Self::InstantBoot,
-        Self::FlipToStart,
-        Self::OverDrive,
         Self::FnLock,
-        Self::WinKey,
-        Self::TouchpadLock,
         Self::Camera,
-        Self::PanelLogoBacklight,
-        Self::PortsBacklight,
         Self::WhiteKeyboardBacklight,
     ];
 
@@ -91,17 +66,9 @@ impl FeatureId {
         match self {
             Self::PowerMode => "power-mode",
             Self::Battery => "battery",
-            Self::HybridMode => "hybrid-mode",
             Self::AlwaysOnUsb => "always-on-usb",
-            Self::InstantBoot => "instant-boot",
-            Self::FlipToStart => "flip-to-start",
-            Self::OverDrive => "over-drive",
             Self::FnLock => "fn-lock",
-            Self::WinKey => "win-key",
-            Self::TouchpadLock => "touchpad-lock",
             Self::Camera => "camera",
-            Self::PanelLogoBacklight => "panel-logo-backlight",
-            Self::PortsBacklight => "ports-backlight",
             Self::WhiteKeyboardBacklight => "white-keyboard-backlight",
         }
     }
@@ -131,7 +98,6 @@ pub struct Feature {
     pub id: FeatureId,
     pub value: String,
     pub choices: Vec<Choice>,
-    pub requested: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -150,17 +116,9 @@ pub fn read(sys: &Sysfs, id: FeatureId) -> Result<Feature> {
     let state = match id {
         FeatureId::PowerMode => power_mode(sys)?,
         FeatureId::Battery => charge_type(sys)?,
-        FeatureId::HybridMode => hybrid_mode(sys)?,
         FeatureId::AlwaysOnUsb => ALWAYS_ON_USB.read(sys)?,
-        FeatureId::InstantBoot => instant_boot::read(sys)?,
-        FeatureId::FlipToStart => FLIP_TO_START.read(sys)?,
-        FeatureId::OverDrive => OVER_DRIVE.read(sys)?,
         FeatureId::FnLock => FN_LOCK.read(sys)?,
-        FeatureId::WinKey => WIN_KEY.read(sys)?,
-        FeatureId::TouchpadLock => TOUCHPAD_LOCK.read(sys)?,
         FeatureId::Camera => camera::read(sys)?,
-        FeatureId::PanelLogoBacklight => PANEL_LOGO.read(sys)?,
-        FeatureId::PortsBacklight => PORTS.read(sys)?,
         FeatureId::WhiteKeyboardBacklight => white_backlight::read(sys)?,
     };
     let (value, values) = state.ok_or(Error::Unsupported(id))?;
@@ -174,7 +132,6 @@ pub fn read(sys: &Sysfs, id: FeatureId) -> Result<Feature> {
                 blocked: blocked(sys, id, value).map(str::to_owned),
             })
             .collect(),
-        requested: None,
     })
 }
 
@@ -209,17 +166,9 @@ pub fn set_through(
             sys.write(dir.join("charge_types"), kernel)?;
         }
         FeatureId::AlwaysOnUsb => ALWAYS_ON_USB.write(sys, value)?,
-        FeatureId::InstantBoot => instant_boot::write(sys, value)?,
-        FeatureId::FlipToStart => FLIP_TO_START.write(sys, value)?,
-        FeatureId::OverDrive => OVER_DRIVE.write(sys, value)?,
         FeatureId::FnLock => FN_LOCK.write(sys, value)?,
-        FeatureId::WinKey => WIN_KEY.write(sys, value)?,
-        FeatureId::TouchpadLock => TOUCHPAD_LOCK.write(sys, value)?,
         FeatureId::Camera => camera::write(sys, value)?,
-        FeatureId::PanelLogoBacklight => PANEL_LOGO.write(sys, value)?,
-        FeatureId::PortsBacklight => PORTS.write(sys, value)?,
         FeatureId::WhiteKeyboardBacklight => white_backlight::write(sys, value, ask_desktop)?,
-        FeatureId::HybridMode => return set_hybrid_mode(sys, value),
     }
     confirm(sys, id, value)
 }
@@ -270,12 +219,6 @@ fn blocked(sys: &Sysfs, id: FeatureId, value: &str) -> Option<&'static str> {
         {
             Some("Needs the power adapter")
         }
-        (FeatureId::HybridMode, "onigpuonly" | "onauto") => {
-            Some("Unplugs the NVIDIA GPU while in use, which can freeze Linux")
-        }
-        (FeatureId::HybridMode, "off") if !nvidia_driver_loaded(sys) => {
-            Some("Needs a driver for the NVIDIA GPU, or the screen stays black")
-        }
         _ => None,
     }
 }
@@ -310,53 +253,28 @@ fn intermediate_mode(bios: &str, from: &str, to: &str) -> Option<&'static str> {
 
 pub(crate) type State = Option<(&'static str, Vec<&'static str>)>;
 
-pub(crate) struct Flag {
-    dir: &'static str,
-    attr: &'static str,
-    inverted: bool,
-}
+struct Flag(&'static str);
 
 impl Flag {
-    pub(crate) const fn new(dir: &'static str, attr: &'static str, inverted: bool) -> Self {
-        Self {
-            dir,
-            attr,
-            inverted,
-        }
+    const fn new(attr: &'static str) -> Self {
+        Self(attr)
     }
 
     fn path(&self) -> String {
-        format!("{}/{}", self.dir, self.attr)
-    }
-
-    pub(crate) fn exists(&self, sys: &Sysfs) -> bool {
-        sys.exists(self.path())
-    }
-
-    pub(crate) fn is_on(&self, sys: &Sysfs) -> Result<bool> {
-        let path = self.path();
-        match sys.parse::<u8>(&path)? {
-            0 => Ok(self.inverted),
-            1 => Ok(!self.inverted),
-            n => Err(sys.bad_value(path, n.to_string())),
-        }
-    }
-
-    pub(crate) fn turn(&self, sys: &Sysfs, on: bool) -> Result<()> {
-        let raw = on != self.inverted;
-        sys.write(self.path(), if raw { "1" } else { "0" })
+        format!("{IDEAPAD}/{}", self.0)
     }
 
     fn read(&self, sys: &Sysfs) -> Result<State> {
-        if !self.exists(sys) {
+        let path = self.path();
+        if !sys.exists(&path) {
             return Ok(None);
         }
-        let on = self.is_on(sys)?;
+        let on = sys.is_on(path)?;
         Ok(Some((OFF_ON[usize::from(on)], OFF_ON.to_vec())))
     }
 
     fn write(&self, sys: &Sysfs, value: &str) -> Result<()> {
-        self.turn(sys, value == "on")
+        sys.turn(self.path(), value == "on")
     }
 }
 
@@ -400,57 +318,6 @@ fn charge_type(sys: &Sysfs) -> Result<State> {
         Some(value) => Ok(Some((value, values))),
         None => Err(sys.bad_value(path, raw)),
     }
-}
-
-fn set_hybrid_mode(sys: &Sysfs, value: &str) -> Result<()> {
-    let igpu_mode = format!("{LEGION}/igpumode");
-    if sys.exists(&igpu_mode) && sys.read(&igpu_mode)? != "0" {
-        sys.write(&igpu_mode, "0")?;
-    }
-    let mux = format!("{LEGION}/gsync");
-    if !sys.exists(&mux) {
-        return Ok(());
-    }
-    sys.write(&mux, if value == "off" { "0" } else { "1" })
-}
-
-fn nvidia_driver_loaded(sys: &Sysfs) -> bool {
-    gpu::nvidia_devices(sys).any(|dir| sys.exists(dir.join("driver")))
-}
-
-fn hybrid_mode(sys: &Sysfs) -> Result<State> {
-    let supported = |attr: &str| {
-        sys.parse::<u32>(format!("{LEGION}/{attr}"))
-            .is_ok_and(|n| n > 0)
-    };
-    let has_mux = supported("issupportgsync");
-    let has_igpu_mode = supported("issupportigpumode");
-    if !has_mux && !has_igpu_mode {
-        return Ok(None);
-    }
-
-    let mut values = vec!["on"];
-    if has_igpu_mode {
-        values.extend(["onigpuonly", "onauto"]);
-    }
-    if has_mux {
-        values.push("off");
-        if sys.parse::<u8>(format!("{LEGION}/gsync"))? == 0 {
-            return Ok(Some(("off", values)));
-        }
-    }
-    let value = if has_igpu_mode {
-        let path = format!("{LEGION}/igpumode");
-        match sys.parse::<u8>(&path)? {
-            0 => "on",
-            1 => "onigpuonly",
-            2 => "onauto",
-            n => return Err(sys.bad_value(path, n.to_string())),
-        }
-    } else {
-        "on"
-    };
-    Ok(Some((value, values)))
 }
 
 #[cfg(test)]

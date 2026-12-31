@@ -20,7 +20,7 @@ pub fn find(sys: &Sysfs) -> Option<Gpu> {
     })
 }
 
-pub(crate) fn nvidia_devices(sys: &Sysfs) -> impl Iterator<Item = PathBuf> {
+fn nvidia_devices(sys: &Sysfs) -> impl Iterator<Item = PathBuf> {
     sys.children(DEVICES).into_iter().filter(|dir| {
         sys.read(dir.join("vendor")).is_ok_and(|v| v == NVIDIA)
             && sys

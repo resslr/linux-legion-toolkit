@@ -37,7 +37,7 @@ Controls.ApplicationWindow {
             return !ready || (backend.features["power-mode"]?.choices ?? []).some(choice => choice.value === "godmode")
         case "KeyboardPage.qml":
             return !ready || backend.lightingSupported
-                || ["panel-logo-backlight", "ports-backlight", "white-keyboard-backlight"].some(id => backend.features[id] !== undefined)
+                || backend.features["white-keyboard-backlight"] !== undefined
         default:
             return true
         }
@@ -262,23 +262,5 @@ Controls.ApplicationWindow {
         action: qsTr("Quit")
         actionIcon: "application-exit"
         onConfirmed: root.backend.quit()
-    }
-
-    Connections {
-        target: root.backend.session
-
-        function onRestartQuestion() {
-            restartDialog.open()
-        }
-    }
-
-    Question {
-        id: restartDialog
-
-        title: qsTr("Restart the laptop?")
-        subtitle: qsTr("This closes all apps. Save your work first.")
-        action: qsTr("Restart")
-        actionIcon: "system-reboot"
-        onConfirmed: root.backend.session.restart()
     }
 }

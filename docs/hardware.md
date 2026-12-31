@@ -6,26 +6,15 @@ How `lltd` talks to the laptop, and what was learned about Lenovo's firmware and
 
 - Custom mode presets are in `/var/lib/lltd/custom-mode.json`. The file appears with
   the first saved or applied preset; until then `lltd` leaves custom mode alone.
-- Applying a preset switches to custom mode, writes the limits, then the fan curve,
+- Applying a preset switches to custom mode, writes the limits
   and reads everything back. "Save and apply" only saves what could be applied. If a step fails, `lltd` returns to the previous power
-  mode, or to `balance` if custom mode was already on, so the firmware controls the
-  fans again.
+  mode, or to `balance` if custom mode was already on.
 - `lltd` applies the selected preset when Fn+Q or another program turns custom mode
   on, and again 3 seconds after waking up, because the firmware forgets it.
-- The firmware keeps the last curve in every power mode, even after switching. `lltd`
-  saves Lenovo's curve to `/var/lib/lltd/fan-curve.json` before its first write, uses
-  it as the default, and writes it back when custom mode ends. If that curve breaks the
-  rules above, no preset is applied, because the curve could not be written back. In extreme mode the
-  firmware always reports `1 2 3 4 5 6 7 8 9 10`, whatever is stored, so `lltd` restores
-  the curve before switching to it, or with the next other mode.
-- `/var/lib/lltd/fan-curve-replaced.json` exists from before a preset's curve is written
-  until Lenovo's is confirmed. `lltd` checks it at start, after waking up and with every
-  change of the power mode, so a crash cannot leave a preset's curve behind.
-- The temperatures under the graph are Lenovo's. No driver exposes them, so `lltd`
-  reads the custom mode rows of `LENOVO_FAN_TABLE_DATA` from the DSDT, which only
-  root can open. A row counts only if its fan speeds match the driver's exactly.
-- The curve is written point by point because `legion_laptop` has no other way. The
-  order keeps every intermediate curve rising.
+- Presets of 0.1.1 and older can hold a `fan_curve`, which is ignored. Those versions wrote it with
+  `legion_laptop`, and the firmware keeps the last curve in every power mode. While one is in use,
+  `/var/lib/lltd/fan-curve-replaced.json` exists, and the installer stops: only the old service can
+  give back Lenovo's curve.
 
 ## Power modes
 
@@ -42,9 +31,10 @@ How `lltd` talks to the laptop, and what was learned about Lenovo's firmware and
 
 ## Names
 
-- LLT's names differ from the driver's: fan 1, 2 and 4 are the CPU, GPU and System Fan,
-  and the sensor `IC` is the motherboard, as in LLT's `SensorsController`. JSON output
+- LLT's names differ from the driver's: fan 1, 2 and 4 are the CPU, GPU and System Fan. JSON output
   keeps the driver's names and the limit IDs.
+- The CPU temperature is the one of the whole processor: `Package id 0` of `coretemp` on Intel, `Tctl`
+  of `k10temp` on AMD. The GPU's is on its own page, because reading it wakes the GPU.
 
 ## Keyboard with a Spectrum backlight
 
@@ -68,6 +58,7 @@ How `lltd` talks to the laptop, and what was learned about Lenovo's firmware and
   the laptop. Whether it does on Linux is not confirmed: on a Legion 7 16ACHg6 it was reported
   to depend on how the Windows driver sets up the sound chip. The app says so in the editor.
 
+
 ## Keyboard with 4 zones
 
 - A keyboard with 4 zones has vendor `048D`, a product ID `C9xx` and a 33-byte feature report `CC`.
@@ -79,9 +70,8 @@ How `lltd` talks to the laptop, and what was learned about Lenovo's firmware and
 
 ## White backlight
 
-- The white backlight is the LED `platform::kbd_backlight` of `ideapad_laptop`, or of
-  `legion_laptop` if the first has none. `legion_laptop` also registers it on color keyboards,
-  so it is hidden if one of those is found. LLT has two features for it; here it is one,
+- The white backlight is the LED `platform::kbd_backlight` of `ideapad_laptop`. It is hidden if a color
+  keyboard is found. LLT has two features for it; here it is one,
   `white-keyboard-backlight`, with `off`, `low`, `high` or `off`, `on`. LLT's Auto is missing,
   because the driver reports it as off and cannot set it.
 - The desktop controls the same LED. `lltd` asks UPower to set it, so that Plasma's slider follows,
@@ -89,16 +79,6 @@ How `lltd` talks to the laptop, and what was learned about Lenovo's firmware and
   work against the desktop dimming the keyboard. Older versions of
   UPower do not list each light; then Plasma's slider may show the earlier level until it is
   used again.
-
-## Lid logo and port lights
-
-- The lid logo switch is `platform::ylogo`: the firmware's on or off (EC `0xDA`), read
-  back from the EC. `lltd` never writes the separate logo flag of the Spectrum keyboard
-  (`0xA6`). The two can differ, so `llt lighting` shows that flag only with `--json`.
-- `platform::ioport` is read as 1 for off and 2 for on, following the range noted in the
-  `legion_laptop` source. No laptop with port lights has confirmed it. 0 means the
-  firmware has no such light, although the driver still registers it (83KY), so the
-  feature is hidden then.
 
 ## Camera
 
@@ -113,22 +93,13 @@ How `lltd` talks to the laptop, and what was learned about Lenovo's firmware and
 - It is a convenience and no protection from programs of the user, because they may ask `lltd` to
   turn it on again without a password, like every other setting.
 
-## Battery and charger
+## Battery
 
 - Battery values that no driver reports are left out. Power is positive while charging.
   `lltd` checks the battery every 30 seconds to know since when the laptop runs on it.
   If it was already unplugged when `lltd` started, the time is only a minimum.
 - Conservation mode stops at 60% up to generation 6 and at 80% from generation 7. That
   comes from LLT's README; the firmware does not report it.
-- A charger is weak if `isacfitforoc` or `powerchargemode` is not 1, as in LLT. On the 83KY both
-  come from the same EC bits: 1 and 1 is Lenovo's full charger, 0 and 2 is any other, including
-  USB-C. The battery level plays no part. `powerchargemode` 0 means that the firmware did not
-  answer, so it is no warning, unlike in LLT.
-- Weak has to last 10 seconds, because the EC may recognize a charger late. What is there when the
-  service starts counts at once. `lltd` looks every 30 seconds and sends
-  `LowWattageChargerConnected` once per connection, so the notification comes 10 to 40 seconds after
-  plugging in. It has its own setting, `notify-weak-charger`, which is on by default.
-  `llt status` shows the reading of that moment.
 
 ## NVIDIA GPU
 
@@ -151,18 +122,9 @@ How `lltd` talks to the laptop, and what was learned about Lenovo's firmware and
   logind announces a shutdown. Offsets return 20 seconds after a restart only if the user
   asked for it and that mark is there; after a freeze they stay off until applied again.
 
-## Start settings
-
-- Flip To Start is only offered through the driver's `flip_to_start`, so it is hidden on the 83KY.
-  There LLT uses the firmware's feature `0x00030000`, which no Linux driver offers yet.
-- Instant Boot is two driver flags, `instant_boot_ac` and `instant_boot_usb_pd`. If the second one
-  is refused, the first one is set back.
-
 ## Service
 
 - `ProtectKernelTunables` must stay off in `lltd.service`: it makes `/sys`
   read-only. `PrivateDevices` must stay off too: it hides the keyboard.
 - polkit does not notice an actions directory created after it started, so the
   installer reloads it when the action is missing.
-- `legion_laptop` inverts three firmware flags: `gsync=1` means hybrid, and
-  `winkey=1` and `touchpad=1` mean enabled, while LLT's values are the locks.

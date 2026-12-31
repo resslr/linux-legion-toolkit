@@ -1,6 +1,10 @@
 use std::path::PathBuf;
 
-use crate::{Result, Sysfs, features::State, machine::Machine};
+use crate::{
+    Result, Sysfs,
+    features::{OFF_ON, State},
+    machine::Machine,
+};
 
 const DEVICES: &str = "bus/usb/devices";
 const INTERFACE_DESCRIPTOR: u8 = 4;
@@ -14,21 +18,15 @@ pub(crate) fn read(sys: &Sysfs) -> Result<State> {
     }
     let mut on = false;
     for camera in cameras {
-        let path = camera.join("authorized");
-        on |= match sys.parse::<u8>(&path)? {
-            0 => false,
-            1 => true,
-            n => return Err(sys.bad_value(path, n.to_string())),
-        };
+        on |= sys.is_on(camera.join("authorized"))?;
     }
-    Ok(Some((if on { "on" } else { "off" }, vec!["off", "on"])))
+    Ok(Some((OFF_ON[usize::from(on)], OFF_ON.to_vec())))
 }
 
 pub(crate) fn write(sys: &Sysfs, value: &str) -> Result<()> {
-    let wanted = if value == "on" { "1" } else { "0" };
     let results: Vec<_> = built_in(sys)
         .into_iter()
-        .map(|camera| sys.write(camera.join("authorized"), wanted))
+        .map(|camera| sys.turn(camera.join("authorized"), value == "on"))
         .collect();
     results.into_iter().collect()
 }

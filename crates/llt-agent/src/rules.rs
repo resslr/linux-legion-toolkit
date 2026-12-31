@@ -443,13 +443,6 @@ mod tests {
     }
 
     #[test]
-    fn gpu_mode_is_never_automatic() {
-        assert!(
-            with_step(json!({ "type": "hybrid-mode", "value": "on" })).contains("needs a restart")
-        );
-    }
-
-    #[test]
     fn a_program_is_a_list_and_never_a_shell_line() {
         for command in [
             json!("rm -rf /"),

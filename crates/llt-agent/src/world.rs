@@ -13,7 +13,6 @@ pub struct Hardware {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct World {
     pub charger: Option<bool>,
-    pub low_wattage: Option<bool>,
     pub battery: Option<u8>,
     pub power_mode: Option<String>,
     pub external_display: Option<bool>,
@@ -28,7 +27,6 @@ pub struct World {
     pub wifi: Option<BTreeSet<String>>,
     pub usb: Option<BTreeSet<String>>,
     pub active_preset: Option<String>,
-    pub gpu_mode: Option<String>,
     pub idle: BTreeMap<u32, bool>,
     pub displays_on: Option<bool>,
     pub hdr: Option<bool>,
@@ -45,7 +43,6 @@ impl World {
     pub fn without_each_change(&self, before: &Self) -> Vec<Self> {
         let Self {
             charger,
-            low_wattage,
             battery,
             power_mode,
             external_display,
@@ -60,7 +57,6 @@ impl World {
             wifi,
             usb,
             active_preset,
-            gpu_mode,
             idle,
             displays_on,
             hdr,
@@ -74,7 +70,6 @@ impl World {
             }
         };
         undo(&|world| world.charger = *charger);
-        undo(&|world| world.low_wattage = *low_wattage);
         undo(&|world| world.battery = *battery);
         undo(&|world| world.external_display = *external_display);
         undo(&|world| world.power_mode.clone_from(power_mode));
@@ -86,7 +81,6 @@ impl World {
         undo(&|world| world.wifi.clone_from(wifi));
         undo(&|world| world.usb.clone_from(usb));
         undo(&|world| world.active_preset.clone_from(active_preset));
-        undo(&|world| world.gpu_mode.clone_from(gpu_mode));
         undo(&|world| world.idle.clone_from(idle));
         undo(&|world| world.displays_on = *displays_on);
         undo(&|world| world.hdr = *hdr);

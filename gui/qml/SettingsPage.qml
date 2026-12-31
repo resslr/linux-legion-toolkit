@@ -129,19 +129,6 @@ ScrollPage {
                 title: qsTr("AC Adapter notifications")
             }
         }
-
-        Divider {}
-
-        SettingRow {
-            icon: "battery-low"
-            title: qsTr("Low wattage charger")
-            description: qsTr("When a connected charger is too weak for full performance.")
-
-            SettingSwitch {
-                setting: "notify-weak-charger"
-                title: qsTr("Low wattage charger notifications")
-            }
-        }
     }
 
     SectionTitle {
@@ -182,18 +169,14 @@ ScrollPage {
         SettingRow {
             id: servicesRow
 
-            readonly property bool custom: root.backend.features["power-mode"]?.value === "godmode"
-
             visible: root.services.bundled && root.about.serviceVersion.length > 0
             title: qsTr("System services")
-            description: custom
-                ? qsTr("To remove them, first choose a power mode other than Custom, so the laptop gets Lenovo's fan curve back.")
-                : qsTr("Remove them before you delete the app. Your presets and actions are kept.")
+            description: qsTr("Remove them before you delete the app. Your presets and actions are kept.")
 
             Controls.Button {
                 text: qsTr("Remove")
                 icon.name: "edit-delete"
-                enabled: !servicesRow.custom && !root.services.busy
+                enabled: !root.services.busy
                 Accessible.name: qsTr("Remove the system services")
                 onClicked: removeDialog.open()
             }

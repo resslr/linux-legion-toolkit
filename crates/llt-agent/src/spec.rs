@@ -17,13 +17,6 @@ const DAYS: [(&str, &str); 7] = [
 ];
 const POWER_MODES: [&str; 5] = ["quiet", "balance", "performance", "extreme", "godmode"];
 const BATTERY_MODES: [&str; 3] = ["conservation", "normal", "rapidcharge"];
-const GPU_MODES: [&str; 4] = ["on", "onigpuonly", "onauto", "off"];
-const INSTANT_BOOT: [&str; 4] = [
-    "off",
-    "acadapter",
-    "usbpowerdelivery",
-    "acadapterandusbpowerdelivery",
-];
 const OFF_ON: [&str; 2] = ["off", "on"];
 const MAX_DEVICES: usize = 20;
 const MAX_DEVICE: usize = 300;
@@ -418,17 +411,7 @@ impl Input {
         let values: &[&'static str] = match id {
             FeatureId::PowerMode => &POWER_MODES,
             FeatureId::Battery => &BATTERY_MODES,
-            FeatureId::InstantBoot => &INSTANT_BOOT,
-            FeatureId::AlwaysOnUsb
-            | FeatureId::FlipToStart
-            | FeatureId::OverDrive
-            | FeatureId::FnLock
-            | FeatureId::WinKey
-            | FeatureId::TouchpadLock
-            | FeatureId::Camera
-            | FeatureId::PanelLogoBacklight
-            | FeatureId::PortsBacklight => &OFF_ON,
-            FeatureId::HybridMode => &GPU_MODES,
+            FeatureId::AlwaysOnUsb | FeatureId::FnLock | FeatureId::Camera => &OFF_ON,
             FeatureId::WhiteKeyboardBacklight => &WHITE_LEVELS,
         };
         let known = values

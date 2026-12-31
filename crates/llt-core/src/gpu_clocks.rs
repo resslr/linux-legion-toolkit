@@ -1,13 +1,14 @@
 use std::{
-    fmt,
+    fmt, fs,
     path::{Path, PathBuf},
 };
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Error, Result, gpu_mode, invalid, store, tuning::Range};
+use crate::{Error, Result, invalid, store, tuning::Range};
 
 const FILE: &str = "gpu-clocks.json";
+const BOOT_ID: &str = "/proc/sys/kernel/random/boot_id";
 const LLT_CORE_MHZ: i32 = 500;
 const LLT_MEMORY_MHZ: i32 = 3000;
 
@@ -220,9 +221,18 @@ pub struct Keeper {
     boot: String,
 }
 
+fn boot_id() -> Result<String> {
+    fs::read_to_string(BOOT_ID)
+        .map(|id| id.trim().to_owned())
+        .map_err(|e| Error::Io {
+            path: BOOT_ID.to_owned(),
+            source: e,
+        })
+}
+
 impl Keeper {
     pub fn new(state: &Path) -> Result<Self> {
-        Ok(Self::during(state, &gpu_mode::boot_id()?))
+        Ok(Self::during(state, &boot_id()?))
     }
 
     pub fn during(state: &Path, boot: &str) -> Self {

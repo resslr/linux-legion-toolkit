@@ -442,10 +442,10 @@ class CatalogTest(unittest.TestCase):
         text = (CORE_NAMES.parent / "features.rs").read_text()
         body = text[text.index("fn name("):]
         found = set(re.findall(r'=> "([a-z-]+)"', body[: body.index("\n    }\n")]))
-        return found - {"hybrid-mode"}
+        return found
 
     def test_every_trigger_and_step_has_a_group_an_icon_and_an_explanation(self):
-        self.assertGreater(len(self.features()), 10)
+        self.assertGreater(len(self.features()), 5)
         for groups, known in (
             ("triggers", self.ids(TRIGGERS)),
             ("steps", self.ids(STEPS, DESKTOP_STEPS) | self.features()),

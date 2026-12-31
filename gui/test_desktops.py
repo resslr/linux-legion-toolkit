@@ -1,5 +1,3 @@
-import os
-import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -10,12 +8,10 @@ from PySide6.QtGui import QIcon, QPalette
 from PySide6.QtWidgets import QApplication
 
 import appearance
-import driver
 import notifications
 import requirements
 import session
 from identity import APP_ID
-from settings import Settings
 
 NOWHERE = QDBusConnection("not connected")
 DARK = "#202326"
@@ -101,34 +97,8 @@ class SessionTest(unittest.TestCase):
         changed.start()
         self.addCleanup(changed.stop)
         self.running = set()
-        self.session = session.Session(NOWHERE, NOWHERE)
+        self.session = session.Session(NOWHERE)
         self.session._is_running = self.running.__contains__
-        self.questions = []
-        self.session.restartQuestion.connect(lambda: self.questions.append(1))
-
-    def test_uses_the_restart_dialog_of_the_desktop(self):
-        for owner, service in (
-            ("org.gnome.SessionManager", "org.gnome.SessionManager"),
-            ("org.kde.ksmserver", "org.kde.LogoutPrompt"),
-        ):
-            self.running.clear()
-            self.running.add(owner)
-            self.session.askToRestart()
-            self.assertEqual(self.calls[-1][0], service)
-        self.calls[-1][4]("org.gnome.Example.Cancelled", "")
-        self.assertEqual(self.questions, [])
-        self.calls[-1][4]("org.freedesktop.DBus.Error.UnknownMethod", "")
-        self.assertEqual(self.questions, [1])
-
-    def test_asks_itself_on_other_desktops(self):
-        self.session.askToRestart()
-        self.assertEqual((self.questions, self.calls), ([1], []))
-        problems = []
-        self.session.failed.connect(problems.append)
-        self.session.restart()
-        self.assertEqual(self.calls[0][:3], ("org.freedesktop.login1", "Reboot", [True]))
-        self.calls[0][4]("org.freedesktop.DBus.Error.AccessDenied", "")
-        self.assertIn("system menu", problems[0])
 
     def test_finds_out_whether_apps_are_started(self):
         self.assertFalse(self.session.startsApps)
@@ -152,52 +122,6 @@ class NotificationIconTest(unittest.TestCase):
         for gnome, count in ((True, 0), (False, 1)):
             bus.interface().isServiceRegistered().value.return_value = gnome
             self.assertEqual(len(notifications.sender_hints(bus)), count)
-
-
-class DriverTest(unittest.TestCase):
-    def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.root = Path(folder.name)
-        self.settings = Settings(self.root / "settings.ini")
-        self.driver = driver.Driver(self.settings, self.root)
-
-    def write(self, path, content):
-        path = self.root / path
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(content)
-
-    def test_says_what_is_wrong_with_the_driver(self):
-        for state, expected in (
-            ("", ""),
-            ("ready", ""),
-            ("missing", "not installed"),
-            ("outdated", "too old"),
-            ("unknown-laptop", "does not know"),
-        ):
-            self.driver.show(state)
-            self.assertIn(expected, self.driver.message)
-            self.assertEqual(bool(self.driver.message), bool(expected))
-            self.assertEqual(self.driver.command, "")
-
-    def test_an_installed_driver_only_has_to_start(self):
-        modules = f"lib/modules/{os.uname().release}/modules.dep"
-        self.write(modules, b"extra/legion-laptop.ko.xz: kernel/wmi.ko.xz\n")
-        self.driver.show("missing")
-        self.assertIn("modprobe legion_laptop", self.driver.message)
-        self.assertNotIn("Secure Boot", self.driver.message)
-        self.write(driver.SECURE_BOOT, b"\x06\x00\x00\x00\x01")
-        self.assertIn("Secure Boot", self.driver.message)
-
-    def test_a_hidden_hint_returns_when_the_state_changes(self):
-        self.driver.show("missing")
-        self.driver.hide()
-        self.assertEqual(self.driver.message, "")
-        again = driver.Driver(Settings(self.root / "settings.ini"), self.root)
-        again.show("missing")
-        self.assertEqual(again.message, "")
-        again.show("outdated")
-        self.assertIn("too old", again.message)
 
 
 class RequirementsTest(unittest.TestCase):

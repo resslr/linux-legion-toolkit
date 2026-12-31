@@ -48,7 +48,3 @@ def unreadable():
         "The toolkit service sent an answer this app can't read. "
         "Install the current version again.",
     )
-
-
-def restart_yourself():
-    return QCoreApplication.translate("Messages", "Restart the laptop from your system menu.")

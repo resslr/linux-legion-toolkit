@@ -11,14 +11,13 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
-    time::{SystemTime, UNIX_EPOCH},
+    time::SystemTime,
 };
 
 use futures_util::future::try_join;
 use llt_core::{
-    BUS_NAME, Error, FeatureId, OBJECT_PATH, Status, Sysfs, battery, charger, custom, features,
+    BUS_NAME, Error, FeatureId, OBJECT_PATH, Status, Sysfs, battery, custom, features,
     gpu_clocks::{Keeper, Offsets},
-    gpu_mode,
     lighting::{self, Change},
     white_backlight,
 };
@@ -43,7 +42,6 @@ struct Hardware {
     exclusive: Mutex<()>,
     custom_applied: AtomicBool,
     battery: battery::Tracker,
-    charger: Mutex<charger::Watch>,
     clocks: gpu::Clocks,
     power_service: Option<PowerService>,
     desktop_light: Option<DesktopLight>,
@@ -57,31 +55,16 @@ impl Hardware {
         self.exclusive.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    fn look_at_charger(&self) -> std::sync::MutexGuard<'_, charger::Watch> {
-        let low = charger::low_wattage(&self.sys);
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default();
-        let mut watch = self.charger.lock().unwrap_or_else(|e| e.into_inner());
-        watch.see(low, now);
-        watch
-    }
-
     fn set_feature(&self, id: FeatureId, value: &str) -> llt_core::Result<()> {
         if id == FeatureId::PowerMode && value == "godmode" {
             return self.activate(None);
         }
-        if id == FeatureId::HybridMode {
-            gpu_mode::request(&self.sys, &self.state, value)?;
-            eprintln!("{id} changes to {value} with the next restart");
-            return Ok(());
-        }
-        if id == FeatureId::PowerMode {
-            return self.set_power_mode(value);
-        }
         self.set_through_services(id, value)
             .map_err(|e| e.unchanged(id))?;
         eprintln!("{id} set to {value}");
+        if id == FeatureId::PowerMode {
+            self.custom_applied.store(false, Ordering::Relaxed);
+        }
         Ok(())
     }
 
@@ -101,29 +84,6 @@ impl Hardware {
                 }
             },
         )
-    }
-
-    fn set_power_mode(&self, value: &str) -> llt_core::Result<()> {
-        let id = FeatureId::PowerMode;
-        if value == "extreme" {
-            self.leave_custom().map_err(|e| e.unchanged(id))?;
-        }
-        if let Err(e) = self.set_through_services(id, value) {
-            self.keep_preset_applied();
-            return Err(e.unchanged(id));
-        }
-        eprintln!("{id} set to {value}");
-        self.leave_custom().map_err(|e| {
-            e.explain("The power mode was changed, but Lenovo's fan curve was not restored.")
-        })
-    }
-
-    fn leave_custom(&self) -> llt_core::Result<()> {
-        self.custom_applied.store(false, Ordering::Relaxed);
-        if custom::leave(&self.sys, &self.state)? {
-            eprintln!("Lenovo's fan curve restored");
-        }
-        Ok(())
     }
 
     fn activate(&self, preset: Option<&str>) -> llt_core::Result<()> {
@@ -194,7 +154,10 @@ impl Hardware {
         let on = features::read(&self.sys, FeatureId::PowerMode)
             .map(|feature| feature.value == "godmode");
         let result = match on {
-            Ok(false) => self.leave_custom(),
+            Ok(false) => {
+                self.custom_applied.store(false, Ordering::Relaxed);
+                Ok(())
+            }
             Ok(true)
                 if custom::configured(&self.state)
                     && !self.custom_applied.load(Ordering::Relaxed) =>
@@ -223,19 +186,12 @@ impl Toolkit {
     #[zbus(signal)]
     async fn preset_changed(emitter: &SignalEmitter<'_>, name: &str) -> zbus::Result<()>;
 
-    #[zbus(signal)]
-    async fn low_wattage_charger_connected(emitter: &SignalEmitter<'_>) -> zbus::Result<()>;
-
     async fn get_status(&self) -> fdo::Result<String> {
         let status = self
             .run(|hw| {
                 let mut status = Status::read(&hw.sys)?;
-                gpu_mode::show_requested(&mut status, &hw.state);
                 if let Some(battery) = &mut status.battery {
                     hw.battery.update(battery, SystemTime::now());
-                    if let Some(adapter) = &mut battery.adapter {
-                        adapter.weak = hw.look_at_charger().low_since().is_some();
-                    }
                 }
                 Ok(status)
             })
@@ -576,12 +532,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             watch::power_mode(hardware, emitter, Reaction::AnnounceOnly);
             return std::future::pending().await;
         }
-        watch::power_mode(
-            Arc::clone(&hardware),
-            emitter.clone(),
-            Reaction::KeepPresetApplied,
-        );
-        watch::battery(Arc::clone(&hardware), emitter);
+        watch::power_mode(Arc::clone(&hardware), emitter, Reaction::KeepPresetApplied);
+        watch::battery(Arc::clone(&hardware));
         gpu::restore(Arc::clone(&hardware));
         watch::lighting(Arc::clone(&hardware));
         let shutdown = gpu::shutdown(&connection, Arc::clone(&hardware));

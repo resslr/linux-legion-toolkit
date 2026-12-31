@@ -35,11 +35,6 @@ ScrollPage {
         text: qsTr("No battery found")
     }
 
-    Notice {
-        type: Kirigami.MessageType.Warning
-        message: Battery.weakCharger(root.battery)
-    }
-
     Group {
         visible: root.present
 

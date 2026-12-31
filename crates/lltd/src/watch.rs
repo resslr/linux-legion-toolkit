@@ -7,7 +7,7 @@ use std::{
 };
 
 use futures_util::StreamExt;
-use llt_core::{FeatureId, battery, charger, features};
+use llt_core::{FeatureId, battery, features};
 use rustix::event::{PollFd, PollFlags, poll};
 use zbus::{Connection, object_server::SignalEmitter};
 
@@ -42,29 +42,13 @@ pub fn power_mode(hardware: Arc<Hardware>, emitter: SignalEmitter<'static>, reac
     });
 }
 
-pub fn battery(hardware: Arc<Hardware>, emitter: SignalEmitter<'static>) {
+pub fn battery(hardware: Arc<Hardware>) {
     thread::spawn(move || {
-        let mut known = hardware.look_at_charger().low_since();
         loop {
             if let Some(mut battery) = battery::read(&hardware.sys) {
                 hardware.battery.update(&mut battery, SystemTime::now());
             }
-            let (low_since, settling) = {
-                let charger = hardware.look_at_charger();
-                (charger.low_since(), charger.settling())
-            };
-            if low_since.is_some()
-                && low_since != known
-                && let Err(e) = zbus::block_on(Toolkit::low_wattage_charger_connected(&emitter))
-            {
-                eprintln!("the low wattage charger was not announced: {e}");
-            }
-            known = low_since;
-            thread::sleep(if settling {
-                charger::SETTLE
-            } else {
-                BATTERY_INTERVAL
-            });
+            thread::sleep(BATTERY_INTERVAL);
         }
     });
 }

@@ -37,7 +37,7 @@ Automation runs in `llt-agent`, a service of the logged-in user.
 - The step for keyboards with 4 zones is `rgb-keyboard-preset`, with `off` or `1` to `4`. Brightness
   and profile are only for Spectrum keyboards. A profile above 3 is refused by keyboards with one
   zone when the rule runs, because the agent cannot tell them apart.
-- GPU Working Mode is no step, because it needs a restart. Overclocking is none either:
+- Overclocking is no step:
   offsets that freeze the laptop would come back at every start through a rule, past the
   check for freezes in `lltd`.
 
@@ -75,10 +75,6 @@ Automation runs in `llt-agent`, a service of the logged-in user.
   60 seconds and the clock at each full minute or period.
 - logind waits up to 5 seconds for rules that run before sleep. Rules after waking up start
   4 seconds later, once `lltd` has applied its preset.
-- `low-wattage-charger-connected` fires 10 seconds after such a charger is connected. Some are
-  recognized late, so while a rule needs it and a charger is connected, the agent looks again after
-  10 seconds and then every 30 seconds. Unlike in LLT,
-  `charger-connected` fires for it too, because at that moment nobody knows yet how strong it is.
 - Wi-Fi connections are signals of NetworkManager, or of iwd where that runs alone, and USB devices are kernel uevents. A USB device is
   known by its vendor and product number, so two of the same model count as one. Of a list of
   devices or networks, one is enough.
@@ -104,9 +100,7 @@ Automation runs in `llt-agent`, a service of the logged-in user.
 - `PresetChanged` of `lltd` tells that another Custom Mode preset is in use. `lltd` sends it before
   others can change the mode, so it comes before `PowerModeChanged`. `GetCustomMode` waits until a
   preset is applied. The agent asks it whenever Custom Mode turns on, so the order of events does
-  not matter and the rule of the previous preset does not run. The GPU mode only
-  changes with a restart, so it is compared with the one of the last login, kept in
-  `~/.local/state/llt-agent/gpu-mode`.
+  not matter and the rule of the previous preset does not run.
 - A change of Wi-Fi, HDR or the displays within 10 seconds after a step that changes them counts
   as caused by that rule, like the power mode.
 

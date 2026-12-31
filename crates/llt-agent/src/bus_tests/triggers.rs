@@ -5,7 +5,6 @@ const NETWORK_PATH: &str = "/org/freedesktop/NetworkManager";
 const WIRED_PATH: &str = "/org/freedesktop/NetworkManager/Devices/1";
 const WIFI_PATH: &str = "/org/freedesktop/NetworkManager/Devices/2";
 const POINT_PATH: &str = "/org/freedesktop/NetworkManager/AccessPoint/7";
-const LEGION: &str = "sys/bus/platform/drivers/legion/legion";
 const MOUSE: &str = "sys/bus/usb/devices/1-2";
 
 const GONE_PATH: &str = "/org/freedesktop/NetworkManager/Devices/9";
@@ -85,14 +84,6 @@ struct Surroundings {
 impl Surroundings {
     async fn new() -> Self {
         let world = World::new().await;
-        for (name, text) in [
-            ("issupportgsync", "1"),
-            ("issupportigpumode", "1"),
-            ("igpumode", "0"),
-            ("gsync", "0"),
-        ] {
-            world.write(&format!("{LEGION}/{name}"), text);
-        }
         let server = world.fakes.object_server();
         server
             .at(NETWORK_PATH, FakeNetworks::default())
@@ -117,11 +108,8 @@ impl Surroundings {
     }
 
     async fn agent(&self) -> Watch {
-        let state = self.world.folder.path().join("state");
-        fs::create_dir_all(&state).unwrap();
         let mut laptop = Arc::into_inner(self.world.laptop().await).unwrap();
         laptop.desktop.wayland = Some(self.compositor.socket.clone());
-        laptop.state = Some(state);
         let session = laptop.session.clone();
         serve(&session, Arc::new(laptop), self.world.file(), true)
             .await
@@ -297,10 +285,6 @@ fn the_catalog_describes_the_surroundings() {
             let device = &find("device-connected")["fields"][0];
             assert_eq!(device["input"], "devices");
             assert_eq!(device["choices"][0]["value"], "046d:c52b Mouse");
-            let modes = &find("gpu-mode")["fields"][0]["choices"];
-            let modes: Vec<_> = modes.as_array().unwrap().iter().collect();
-            assert!(modes.iter().all(|mode| mode["blocked"].is_null()));
-            assert!(modes.iter().any(|mode| mode["label"] == "dGPU"));
             assert_eq!(
                 find("custom-preset")["fields"][0]["choices"][0]["value"],
                 "Default"
@@ -335,36 +319,35 @@ fn what_is_missing_is_explained() {
                 assert_eq!(entry["unavailable"], reason);
                 assert_eq!(entry["unsupported"], false);
             }
-            let steps = catalog["steps"].as_array().unwrap();
-            let flip = steps.iter().find(|e| e["type"] == "flip-to-start");
-            assert_eq!(flip.unwrap()["unsupported"], true);
+            for (list, kind) in [("steps", "over-drive"), ("triggers", "gpu-mode")] {
+                let entries = catalog[list].as_array().unwrap();
+                let entry = entries.iter().find(|e| e["type"] == kind).unwrap();
+                assert_eq!(entry["unavailable"], "The toolkit no longer supports this.");
+                assert_eq!(entry["unsupported"], true);
+            }
         };
         alongside(watch, test).await;
     });
 }
 
 #[test]
-fn a_gpu_mode_changed_by_a_restart_and_the_present_state_count_at_login() {
+fn the_present_state_counts_at_login() {
     zbus::block_on(async {
         let around = Surroundings::new().await;
         around.wifi(100).await;
-        around.world.write("state/gpu-mode", "on");
         let mut wifi = rule(on("wifi-connected"));
         wifi["run_on_startup"] = json!(true);
         let mut screens = rule(on("displays-on"));
         screens["run_on_startup"] = json!(true);
-        let gpu = rule(json!({ "type": "gpu-mode", "mode": "off" }));
-        let text = rules(json!([wifi, screens, gpu]));
+        let text = rules(json!([wifi, screens]));
         around.world.write_rules(&text, 0o600);
         let agent = AgentProxy::new(&around.world.client).await.unwrap();
         let mut runs = agent.receive_run_changed().await.unwrap();
         let watch = around.agent().await;
         let test = async {
-            for name in ["wifi-connected", "displays-on", "gpu-mode"] {
+            for name in ["wifi-connected", "displays-on"] {
                 assert_eq!(finished(&mut runs, name).await["cause"], "startup");
             }
-            let file = around.world.folder.path().join("state/gpu-mode");
-            assert_eq!(fs::read_to_string(file).unwrap(), "off");
         };
         alongside(watch, test).await;
     });

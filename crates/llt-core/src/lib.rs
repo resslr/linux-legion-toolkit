@@ -1,17 +1,10 @@
 pub mod battery;
 mod camera;
-pub mod charger;
 pub mod custom;
-mod driver;
-mod fan_curve;
-mod fan_temps;
 pub mod features;
 pub mod gpu;
 pub mod gpu_clocks;
-pub mod gpu_mode;
-mod instant_boot;
 pub mod lighting;
-mod lights;
 mod machine;
 pub mod macros;
 pub mod names;
@@ -22,7 +15,6 @@ mod sysfs;
 mod tuning;
 pub mod white_backlight;
 
-pub use driver::Driver;
 pub use features::{Feature, FeatureId};
 pub use status::Status;
 pub use sysfs::Sysfs;

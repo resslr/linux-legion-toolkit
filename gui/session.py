@@ -3,23 +3,9 @@ import os
 from PySide6.QtCore import Property, QObject, Signal, Slot
 from PySide6.QtDBus import QDBusConnection
 
-import messages
-from calls import CHANGE_TIMEOUT_MS, READ_TIMEOUT_MS, call, unwrapped
+from calls import READ_TIMEOUT_MS, call, unwrapped
 
 GNOME_SESSION = "org.gnome.SessionManager"
-RESTART_DIALOGS = (
-    (GNOME_SESSION, (GNOME_SESSION, "/org/gnome/SessionManager", GNOME_SESSION), "Reboot"),
-    (
-        "org.kde.ksmserver",
-        ("org.kde.LogoutPrompt", "/LogoutPrompt", "org.kde.LogoutPrompt"),
-        "promptReboot",
-    ),
-)
-LOGIN_MANAGER = (
-    "org.freedesktop.login1",
-    "/org/freedesktop/login1",
-    "org.freedesktop.login1.Manager",
-)
 AUTOSTART_TARGET = (
     "org.freedesktop.systemd1",
     "/org/freedesktop/systemd1/unit/xdg_2ddesktop_2dautostart_2etarget",
@@ -35,13 +21,10 @@ SESSIONS_WITH_AUTOSTART = (
 
 class Session(QObject):
     changed = Signal()
-    restartQuestion = Signal()
-    failed = Signal(str)
 
-    def __init__(self, bus=None, system_bus=None, parent=None):
+    def __init__(self, bus=None, parent=None):
         super().__init__(parent)
         self._bus = bus or QDBusConnection.sessionBus()
-        self._system_bus = system_bus or QDBusConnection.systemBus()
         self._has_tray = False
         self._starts_apps = any(map(self._is_running, SESSIONS_WITH_AUTOSTART))
 
@@ -84,41 +67,4 @@ class Session(QObject):
             READ_TIMEOUT_MS,
             succeeded,
             lambda _name, _message: None,
-        )
-
-    @Slot()
-    def askToRestart(self):
-        for owner, target, method in RESTART_DIALOGS:
-            if self._is_running(owner):
-                self._show_dialog(target, method)
-                return
-        self.restartQuestion.emit()
-
-    def _show_dialog(self, target, method):
-        def refused(name, _message):
-            if name in messages.MISSING_SERVICE_ERRORS | messages.OUTDATED_SERVICE_ERRORS:
-                self.restartQuestion.emit()
-
-        call(
-            self,
-            self._bus,
-            target,
-            method,
-            [],
-            CHANGE_TIMEOUT_MS,
-            lambda _arguments: None,
-            refused,
-        )
-
-    @Slot()
-    def restart(self):
-        call(
-            self,
-            self._system_bus,
-            LOGIN_MANAGER,
-            "Reboot",
-            [True],
-            CHANGE_TIMEOUT_MS,
-            lambda _arguments: None,
-            lambda _name, _message: self.failed.emit(messages.restart_yourself()),
         )

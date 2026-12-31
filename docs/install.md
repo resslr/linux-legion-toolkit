@@ -1,7 +1,7 @@
 # Installation
 
-Use the AppImage, install the ready-made release or build the toolkit from source. Then install the
-`legion_laptop` driver if it is missing.
+Use the AppImage, install the ready-made release or build the toolkit from source. It only uses drivers
+that are part of Linux.
 
 ## What you need
 
@@ -98,49 +98,6 @@ Keep the folder if you want to remove the toolkit with it later.
 
 3. Install what the installer lists at the end, then open the app from the application menu.
 
-## The legion_laptop driver
-
-These need the driver `legion_laptop` from
-[LenovoLegionLinux](https://github.com/johnfanv2/LenovoLegionLinux):
-
-- GPU Working Mode
-- Windows Key Lock and Touchpad Lock
-- temperatures
-- the fan curve
-
-Everything else uses drivers that Linux already has. The app and `llt status` tell you if the driver
-is missing or too old.
-
-On Arch, install `lenovolegionlinux-dkms-git` from the AUR. Elsewhere, install the build tools first:
-
-| Distribution | Command |
-|---|---|
-| Fedora | `sudo dnf install kernel-devel dkms openssl mokutil make gcc git` |
-| Debian, Ubuntu | `sudo apt install linux-headers-$(uname -r) dkms openssl mokutil make gcc git` |
-| openSUSE | `sudo zypper install kernel-default-devel dkms openssl mokutil make gcc git` |
-
-Then install the driver. DKMS builds it again for each new kernel.
-
-```sh
-git clone https://github.com/johnfanv2/LenovoLegionLinux
-cd LenovoLegionLinux/kernel_module
-sudo make dkms
-sudo modprobe legion_laptop
-```
-
-The package `lenovolegionlinux-dkms` of Debian and Ubuntu is version 0.0.20, which is too old for the
-fan curve. These steps come from the driver's own instructions and were not tried on every
-distribution.
-
-### Secure Boot
-
-With Secure Boot, Linux only loads drivers signed with a key you trust. Register the key of DKMS once:
-
-1. Run `sudo mokutil --import /var/lib/dkms/mok.pub`. On Ubuntu, the file is
-   `/var/lib/shim-signed/mok/MOK.der`.
-2. Choose a password and restart.
-3. In the blue screen, pick "Enroll MOK" and enter the password.
-
 ## Your desktop
 
 The app follows light and dark mode and looks the same everywhere. Some desktops need a little help:
@@ -173,6 +130,17 @@ its window was checked, and on niri only that it runs.
 
 Quit the app first. Your presets and actions are kept.
 
+### From 0.1.1 or older
+
+Newer versions no longer use the driver `legion_laptop`. Fan curves, GPU Working Mode, Windows Key
+Lock, Touchpad Lock, the lid logo, port lights, Instant Boot, Flip To Start, Over Drive and the warning
+about weak chargers are gone.
+
+- If Custom Mode is on, choose Quiet, Balance or Performance before you update, so the old version
+  gives back Lenovo's fan curve. The installer stops if a curve of yours is still in use.
+- Presets keep their limits. Actions still load, but steps and triggers of removed settings do nothing.
+- The toolkit does not need `legion_laptop` anymore. You can remove it if nothing else uses it.
+
 With the AppImage, replace the file and open it. If its services are newer, the app offers to install
 them.
 
@@ -187,9 +155,8 @@ sudo data/install.sh
 
 ## Remove
 
-1. Switch to a power mode other than Custom, so the laptop gets Lenovo's fan curve back.
-2. If you edited keyboard effects, use "Restore original" on the Lighting page for each profile.
-3. Run:
+1. If you edited keyboard effects, use "Restore original" on the Lighting page for each profile.
+2. Run:
 
    ```sh
    sudo data/install.sh uninstall
@@ -200,7 +167,7 @@ sudo data/install.sh
 
 Two things stay until you delete them:
 
-- `/var/lib/lltd` holds your presets and the backups of Lenovo's fan curve and keyboard effects.
+- `/var/lib/lltd` holds your presets and the backup of Lenovo's keyboard effects.
 - `~/.config/linux-legion-toolkit` holds your own settings, actions and macros.
 
 ## If something does not work

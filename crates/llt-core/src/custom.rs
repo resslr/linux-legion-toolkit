@@ -3,10 +3,7 @@ use std::{collections::BTreeMap, path::Path, thread::sleep, time::Duration};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Error, FeatureId, Result, Sysfs,
-    fan_curve::{self, FanCurve, Levels},
-    features::{self, LEGION, POWER_MODES, to_llt},
-    invalid, names, store,
+    Error, FeatureId, Result, Sysfs, features, invalid, names, store,
     tuning::{self, Limit},
 };
 
@@ -14,15 +11,12 @@ const FILE: &str = "custom-mode.json";
 const MAX_PRESETS: usize = 20;
 const MAX_NAME: usize = 40;
 const FALLBACK_MODE: &str = "balance";
-const PLACEHOLDER_CURVE_MODE: &str = "extreme";
 const SETTLE: Duration = Duration::from_millis(500);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Preset {
     pub name: String,
     pub limits: BTreeMap<String, i32>,
-    pub fan_curve: Option<Levels>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,8 +32,6 @@ pub struct CustomMode {
     #[serde(flatten)]
     pub presets: Presets,
     pub limits: Vec<Limit>,
-    pub fan_curve: Option<FanCurve>,
-    pub power_modes: BTreeMap<String, BTreeMap<String, i32>>,
 }
 
 pub fn configured(state: &Path) -> bool {
@@ -63,8 +55,6 @@ pub fn read(sys: &Sysfs, state: &Path) -> Result<CustomMode> {
         blocked,
         presets: load(sys, state)?,
         limits: adjustable(sys),
-        fan_curve: fan_curve::read(sys, state)?,
-        power_modes: power_modes(sys),
     })
 }
 
@@ -79,8 +69,7 @@ pub fn save_in_use(sys: &Sysfs, state: &Path, original: &str, preset: Preset) ->
     let mut stored = with_preset(sys, state, original, preset)
         .map_err(|e| e.explain("The preset was not saved."))?;
     stored.active = name;
-    apply(sys, state, &stored)
-        .map_err(|e| e.explain("The preset was not applied and not saved."))?;
+    apply(sys, &stored).map_err(|e| e.explain("The preset was not applied and not saved."))?;
     Ok(stored)
 }
 
@@ -129,7 +118,7 @@ fn remove_preset(sys: &Sysfs, state: &Path, name: &str) -> Result<()> {
 
 pub fn activate(sys: &Sysfs, state: &Path, name: Option<&str>) -> Result<Presets> {
     choose(sys, state, name)
-        .and_then(|stored| apply(sys, state, &stored).map(|()| stored))
+        .and_then(|stored| apply(sys, &stored).map(|()| stored))
         .map_err(|e| e.explain("The preset was not applied."))
 }
 
@@ -165,17 +154,7 @@ pub fn remember(state: &Path, stored: &Presets) -> Result<()> {
     })
 }
 
-pub fn leave(sys: &Sysfs, state: &Path) -> Result<bool> {
-    if !fan_curve::is_replaced(state)
-        || features::read(sys, FeatureId::PowerMode)?.value == PLACEHOLDER_CURVE_MODE
-    {
-        return Ok(false);
-    }
-    fan_curve::restore_original(sys, state)?;
-    Ok(true)
-}
-
-fn apply(sys: &Sysfs, state: &Path, stored: &Presets) -> Result<()> {
+fn apply(sys: &Sysfs, stored: &Presets) -> Result<()> {
     let preset = stored
         .presets
         .iter()
@@ -183,22 +162,18 @@ fn apply(sys: &Sysfs, state: &Path, stored: &Presets) -> Result<()> {
         .ok_or_else(|| invalid("The selected preset is missing."))?;
     check(sys, preset)?;
     let previous = features::read(sys, FeatureId::PowerMode)?.value;
-    let result = switch_on(sys, &previous).and_then(|()| apply_values(sys, state, preset));
+    let result = switch_on(sys, &previous).and_then(|()| apply_values(sys, preset));
     result.map_err(|problem| {
         let safe = if previous == "godmode" {
             FALLBACK_MODE
         } else {
             &previous
         };
-        let curve = match leave(sys, state) {
-            Ok(_) => String::new(),
-            Err(e) => format!(" Lenovo's fan curve was not restored. {}", e.plain()),
-        };
         let mode = names::value(FeatureId::PowerMode, safe);
         let outcome = match features::set(sys, FeatureId::PowerMode, safe) {
-            Ok(_) => format!("Power Mode went back to {mode}.{curve}"),
+            Ok(_) => format!("Power Mode went back to {mode}."),
             Err(e) => format!(
-                "Going back to {mode} failed too, so press Fn+Q to choose a power mode. {}{curve}",
+                "Going back to {mode} failed too, so press Fn+Q to choose a power mode. {}",
                 e.plain()
             ),
         };
@@ -217,19 +192,13 @@ fn switch_on(sys: &Sysfs, previous: &str) -> Result<()> {
     Ok(())
 }
 
-fn apply_values(sys: &Sysfs, state: &Path, preset: &Preset) -> Result<()> {
-    fan_curve::stop_full_speed(sys)?;
-    fan_curve::remember_original(sys, state)?;
+fn apply_values(sys: &Sysfs, preset: &Preset) -> Result<()> {
     for limit in adjustable(sys) {
         if let Some(value) = preset.limits.get(&limit.id).copied().or(limit.default) {
             tuning::set(sys, &limit, value)?;
         }
     }
-    match (&preset.fan_curve, fan_curve::read(sys, state)?) {
-        (Some(levels), _) => fan_curve::replace(sys, state, levels),
-        (None, Some(curve)) => fan_curve::replace(sys, state, &curve.default),
-        (None, None) => Ok(()),
-    }
+    Ok(())
 }
 
 fn check(sys: &Sysfs, preset: &Preset) -> Result<()> {
@@ -247,10 +216,7 @@ fn check(sys: &Sysfs, preset: &Preset) -> Result<()> {
             .ok_or_else(|| invalid(format!("This laptop has no limit {id:?} to change.")))?;
         limit.check(*value)?;
     }
-    match &preset.fan_curve {
-        Some(levels) => fan_curve::check(levels),
-        None => Ok(()),
-    }
+    Ok(())
 }
 
 fn adjustable(sys: &Sysfs) -> Vec<Limit> {
@@ -269,13 +235,13 @@ fn load(sys: &Sysfs, state: &Path) -> Result<Presets> {
             &file,
             &"the selected preset is missing",
         ))),
-        None => first_presets(sys, state),
+        None => Ok(first_presets(sys)),
     }
 }
 
-fn first_presets(sys: &Sysfs, state: &Path) -> Result<Presets> {
+fn first_presets(sys: &Sysfs) -> Presets {
     let name = "Default";
-    Ok(Presets {
+    Presets {
         active: name.to_owned(),
         presets: vec![Preset {
             name: name.to_owned(),
@@ -283,9 +249,8 @@ fn first_presets(sys: &Sysfs, state: &Path) -> Result<Presets> {
                 .into_iter()
                 .filter_map(|limit| Some((limit.id, limit.default?)))
                 .collect(),
-            fan_curve: fan_curve::read(sys, state)?.map(|curve| curve.default),
         }],
-    })
+    }
 }
 
 fn write(state: &Path, presets: &Presets) -> Result<()> {
@@ -298,33 +263,4 @@ fn find<'a>(presets: &'a mut [Preset], name: &str) -> Result<&'a mut Preset> {
         .iter_mut()
         .find(|p| p.name == name)
         .ok_or_else(|| invalid(format!("There is no preset named {name:?}.")))
-}
-
-fn power_modes(sys: &Sysfs) -> BTreeMap<String, BTreeMap<String, i32>> {
-    let limits = adjustable(sys);
-    let mut modes: BTreeMap<String, BTreeMap<String, i32>> = BTreeMap::new();
-    for (id, file) in [
-        ("ppt_pl1_spl", "cpu_longterm_powerlimit_defaults"),
-        ("ppt_pl2_sppt", "cpu_shortterm_powerlimit_defaults"),
-    ] {
-        let Some(limit) = limits.iter().find(|limit| limit.id == id) else {
-            continue;
-        };
-        let text = sys.read(format!("{LEGION}/{file}")).unwrap_or_default();
-        for entry in text.split_whitespace() {
-            let Some((mode, watts)) = entry.split_once(':') else {
-                continue;
-            };
-            let known = to_llt(&POWER_MODES, mode).filter(|mode| *mode != "godmode");
-            if let (Some(mode), Ok(watts)) = (known, watts.parse())
-                && limit.check(watts).is_ok()
-            {
-                modes
-                    .entry(mode.to_owned())
-                    .or_default()
-                    .insert(id.to_owned(), watts);
-            }
-        }
-    }
-    modes
 }

@@ -44,7 +44,7 @@ def lighting(*effects):
 
 def custom_mode(watts):
     limit = {"id": "ppt_pl1_spl", "value": 70, "range": {"min": 50, "max": 110, "step": 5}}
-    preset = {"name": "Default", "limits": {"ppt_pl1_spl": watts}, "fan_curve": None}
+    preset = {"name": "Default", "limits": {"ppt_pl1_spl": watts}}
     return json.dumps({"on": False, "active": "Default", "limits": [limit], "presets": [preset]})
 
 

@@ -20,7 +20,7 @@ body:
     id: works
     attributes:
       label: What works?
-      description: Only what you tried yourself, for example power modes, battery modes, the fan curve or the keyboard light.
+      description: Only what you tried yourself, for example power modes, battery modes, Custom Mode or the keyboard light.
     validations:
       required: true
   - type: textarea

@@ -8,7 +8,7 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use llt_core::{
-    Driver, Error, FeatureId, Status, Sysfs,
+    Error, FeatureId, Status, Sysfs,
     custom::CustomMode,
     features,
     lighting::{Backlight, ColorMode, Lighting, RgbEffect, RgbKeyboard},
@@ -214,9 +214,7 @@ fn feature(command: FeatureCommand) -> CliResult {
         FeatureCommand::Set { name, value } => {
             call(async |service| service.set_feature(name.name(), &value).await)?;
             let now = features::read(&sys, name)?.value;
-            if name == FeatureId::HybridMode && now != value {
-                println!("Restart the laptop to switch {name} to {value}");
-            } else if now != value {
+            if now != value {
                 return Err(format!("another program changed {name} back to {now}").into());
             }
         }
@@ -315,10 +313,6 @@ fn print_custom(custom: &CustomMode) {
                 names::limit(id, "")
             );
         }
-        if let Some(levels) = &preset.fan_curve {
-            let levels: Vec<_> = levels.iter().map(u8::to_string).collect();
-            println!("  {:<17} {}", "fan levels", levels.join(" "));
-        }
     }
 }
 
@@ -375,18 +369,15 @@ fn print_status(status: &Status) {
         }
         println!();
         if let Some(adapter) = &b.adapter {
-            let state = match (adapter.connected, adapter.weak) {
-                (false, _) => "disconnected",
-                (true, false) => "connected",
-                (true, true) => "connected (low wattage)",
+            let state = if adapter.connected {
+                "connected"
+            } else {
+                "disconnected"
             };
             println!("  {:<15} {state}", "AC adapter");
         }
     }
 
-    if let Some(advice) = status.driver.and_then(Driver::advice) {
-        eprintln!("warning: {advice}");
-    }
     for p in &status.problems {
         eprintln!("warning: {p}");
     }

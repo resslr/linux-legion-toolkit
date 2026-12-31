@@ -327,25 +327,6 @@ fn a_rule_does_not_answer_to_the_preset_it_applied() {
 }
 
 #[test]
-fn the_gpu_mode_is_compared_with_the_last_login() {
-    let gpu = |mode: &str| json!({ "type": "gpu-mode", "mode": mode });
-    let rules = || json!([always("hybrid", gpu("on")), always("dgpu", gpu("off"))]);
-    let login = |before: Option<&str>, startup: bool| {
-        let mut test = Test::prepare(rules());
-        *test.bench.gpu_modes.borrow_mut() = GpuModes {
-            before: before.map(str::to_owned),
-            now: Some("off".into()),
-        };
-        test.send(Message::Ready { startup });
-        test.notes()
-    };
-    assert_eq!(login(Some("on"), true), ["dgpu"]);
-    assert!(login(Some("off"), true).is_empty());
-    assert!(login(None, true).is_empty());
-    assert!(login(Some("on"), false).is_empty());
-}
-
-#[test]
 fn a_rule_that_turns_off_its_own_wifi_still_finishes() {
     let wifi = |on: &str| json!({ "type": "wifi", "value": on });
     let networks = |names: &[&str]| {

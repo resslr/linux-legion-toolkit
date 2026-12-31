@@ -27,7 +27,6 @@ from automation import Automation
 from autostart import Autostart
 from calls import CHANGE_TIMEOUT_MS, READ_TIMEOUT_MS, call
 from custom_mode import CustomMode
-from driver import Driver
 from identity import APP_ID, APP_NAME, INTERFACE, OBJECT_PATH
 from instance import Instance
 from keyboard import Keyboard
@@ -46,7 +45,6 @@ FOLDER = Path(__file__).resolve().parent
 ICON_THEME = "breeze"
 POLL_INTERVAL_MS = 2000
 SERVICE = (APP_ID, OBJECT_PATH, INTERFACE)
-AFTER_RESTART = ("hybrid-mode",)
 
 
 class Backend(Values):
@@ -100,11 +98,9 @@ class Backend(Values):
         self._macros = Macros(self._desktop, parent=self)
         self._about = About(bus, self)
         self._report = Report(self._about, self)
-        self._driver = Driver(self._settings, parent=self)
         self._services = Services(parent=self)
         self._services.finished.connect(self._services_changed)
         self._session = Session(self._desktop, parent=self)
-        self._session.failed.connect(lambda text: self._set("notice", text))
 
     machine = value("QVariant", "machine", machineChanged)
     features = value("QVariant", "features", featuresChanged)
@@ -127,7 +123,6 @@ class Backend(Values):
     report = Property(QObject, lambda self: self._report, constant=True)
     automation = Property(QObject, lambda self: self._automation, constant=True)
     macros = Property(QObject, lambda self: self._macros, constant=True)
-    driver = Property(QObject, lambda self: self._driver, constant=True)
     session = Property(QObject, lambda self: self._session, constant=True)
     services = Property(QObject, lambda self: self._services, constant=True)
 
@@ -183,7 +178,6 @@ class Backend(Values):
         self._set("battery", status["battery"] or {})
         for name in ("limits", "fans", "temperatures", "problems"):
             self._set(name, status[name])
-        self._driver.show(status.get("driver") or "")
         self._report.follow(status)
         if self._get("state") != "ready":
             self._about.refresh()
@@ -218,8 +212,7 @@ class Backend(Values):
         def succeeded(_arguments):
             features = self._get("features")
             if feature in features:
-                key = "requested" if feature in AFTER_RESTART else "value"
-                changed = {**features[feature], key: value}
+                changed = {**features[feature], "value": value}
                 self._set("features", {**features, feature: changed})
             finished()
 

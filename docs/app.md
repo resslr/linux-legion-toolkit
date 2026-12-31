@@ -47,7 +47,7 @@ and `llt-agent` for everything.
 
 - `Backend` in `gui/main.py` reads the status and combines the areas, each a `QObject` in its
   own file: `keyboard.py`, `custom_mode.py`, `gpu.py`, `automation.py`, `macros.py`,
-  `settings.py`, `autostart.py`, `session.py`, `driver.py` and `about.py`. They wait for D-Bus
+  `settings.py`, `autostart.py`, `session.py` and `about.py`. They wait for D-Bus
   answers with `call` in `gui/calls.py`.
 - `gui/values.py` is for objects whose properties change one by one. Each value `x` needs a
   signal `xChanged`, so a page is only updated where something changed.
@@ -68,7 +68,7 @@ and `llt-agent` for everything.
 - A second start calls `Activate` on `io.github.LinuxLegionToolkit.App` on the session bus
   and hands over its Wayland activation token.
 - Without a window nothing is polled. `lltd` sends `PowerModeChanged(s)`, also after Fn+Q,
-  `LowWattageChargerConnected` for a weak charger, and UPower tells when the power adapter is
+  and UPower tells when the power adapter is
   connected or removed.
 - The tray icon is created when `org.kde.StatusNotifierWatcher` appears, because Qt
   remembers the first answer and the app can start before the panel. On X11 without it, the app
@@ -85,8 +85,7 @@ and `llt-agent` for everything.
 - `gui/appearance.py` follows `color-scheme` of the settings portal, or Qt if there is no portal. The
   colors are in `gui/config`: those of Breeze with the red of the logo as the accent. They are used on
   Plasma too, instead of the user's color scheme.
-- `gui/session.py` asks to restart with the dialog of GNOME or Plasma. Other desktops get the
-  app's own question, and logind restarts, so programs that block a restart are respected.
+- `gui/session.py` finds out whether the desktop has a tray and starts apps by itself.
 
 ### Version
 

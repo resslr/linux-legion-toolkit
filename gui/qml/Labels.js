@@ -13,40 +13,20 @@ const values = {
         normal: qsTr("Normal"),
         rapidcharge: qsTr("Rapid Charge")
     },
-    "hybrid-mode": {
-        on: qsTr("Hybrid"),
-        onigpuonly: qsTr("Hybrid-iGPU"),
-        onauto: qsTr("Hybrid-Auto"),
-        off: qsTr("dGPU")
-    },
     "white-keyboard-backlight": {
         off: qsTr("Off"),
         low: qsTr("Low"),
         high: qsTr("High"),
         on: qsTr("On")
-    },
-    "instant-boot": {
-        off: qsTr("Off"),
-        acadapter: qsTr("AC Adapter"),
-        usbpowerdelivery: qsTr("USB Power Delivery"),
-        acadapterandusbpowerdelivery: qsTr("AC and USB PD")
     }
 }
 
 const features = {
     "power-mode": qsTr("Power Mode"),
     "battery": qsTr("Battery Mode"),
-    "hybrid-mode": qsTr("GPU Working Mode"),
     "always-on-usb": qsTr("Always on USB"),
-    "instant-boot": qsTr("Instant Boot"),
-    "flip-to-start": qsTr("Flip To Start"),
-    "over-drive": qsTr("Over Drive"),
     "fn-lock": qsTr("Fn Lock"),
-    "win-key": qsTr("Windows Key Lock"),
-    "touchpad-lock": qsTr("Touchpad Lock"),
     "camera": qsTr("Camera"),
-    "panel-logo-backlight": qsTr("Panel logo backlight"),
-    "ports-backlight": qsTr("Ports backlight"),
     "white-keyboard-backlight": qsTr("Keyboard backlight")
 }
 
@@ -106,8 +86,7 @@ const rgbBrightness = {
 const sensors = {
     "Fan 1": qsTr("CPU Fan"),
     "Fan 2": qsTr("GPU Fan"),
-    "Fan 4": qsTr("System Fan"),
-    "IC": qsTr("Motherboard")
+    "Fan 4": qsTr("System Fan")
 }
 
 const batteryStates = {

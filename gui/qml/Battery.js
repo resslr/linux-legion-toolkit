@@ -80,10 +80,6 @@ function adapter(adapter) {
     return known(adapter.usb_watts) ? qsTr("USB-C, up to %1 W").arg(number(adapter.usb_watts, 0)) : qsTr("Connected")
 }
 
-function weakCharger(battery) {
-    return battery.adapter?.weak ? qsTr("Low wattage charger connected. It is too weak for full performance.") : ""
-}
-
 function modes(generation) {
     const limit = generation >= 7 ? qsTr("at about 80%")
         : generation > 0 ? qsTr("at about 60%")

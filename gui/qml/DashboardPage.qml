@@ -1,14 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import "Battery.js" as Battery
 import "Labels.js" as Labels
 
 ScrollPage {
     id: root
 
     readonly property var battery: backend.battery
-    readonly property var powerFeatures: ["power-mode", "battery", "always-on-usb", "instant-boot", "flip-to-start"]
+    readonly property var powerFeatures: ["power-mode", "battery", "always-on-usb"]
 
     function has(...names) {
         return names.some(name => backend.features[name] !== undefined)
@@ -35,32 +34,6 @@ ScrollPage {
         type: Kirigami.MessageType.Warning
         visible: root.backend.problems.length > 0
         text: qsTr("Some settings could not be read and are missing here. To see why, run this in a terminal: llt status")
-    }
-
-    Notice {
-        type: Kirigami.MessageType.Information
-        message: root.backend.driver.message
-        actions: [
-            Kirigami.Action {
-                text: qsTr("Copy command")
-                icon.name: "edit-copy"
-                visible: root.backend.driver.command.length > 0
-                onTriggered: root.backend.copy(root.backend.driver.command)
-            },
-            Kirigami.Action {
-                text: qsTr("Open its page")
-                icon.name: "internet-services"
-                onTriggered: Qt.openUrlExternally("https://github.com/johnfanv2/LenovoLegionLinux")
-            },
-            DismissAction {
-                onTriggered: root.backend.driver.hide()
-            }
-        ]
-    }
-
-    Notice {
-        type: Kirigami.MessageType.Warning
-        message: Battery.weakCharger(root.battery)
     }
 
     Group {
@@ -150,84 +123,15 @@ ScrollPage {
             title: Labels.featureName(feature)
             summary: qsTr("Charge USB devices while the laptop is off, asleep or hibernated.")
         }
-
-        Kirigami.Separator {
-            Layout.fillWidth: true
-            visible: root.has("instant-boot") && root.has("power-mode", "battery", "always-on-usb")
-        }
-
-        ChoiceRow {
-            backend: root.backend
-            feature: "instant-boot"
-            icon: "system-shutdown-symbolic"
-            segmentWidth: Kirigami.Units.gridUnit * 7.5
-            smallestSegmentWidth: segmentWidth
-            title: Labels.featureName(feature)
-            description: qsTr("Turn on the laptop when a charger is connected.")
-        }
-
-        Kirigami.Separator {
-            Layout.fillWidth: true
-            visible: root.has("flip-to-start") && root.has("power-mode", "battery", "always-on-usb", "instant-boot")
-        }
-
-        ToggleRow {
-            backend: root.backend
-            feature: "flip-to-start"
-            icon: "computer-laptop-symbolic"
-            title: Labels.featureName(feature)
-            summary: qsTr("Turn on the laptop when you open the lid.")
-        }
-    }
-
-    SectionTitle {
-        text: qsTr("Graphics")
-        visible: root.has("hybrid-mode", "over-drive")
-    }
-
-    Group {
-        visible: root.has("hybrid-mode", "over-drive")
-
-        ChoiceRow {
-            backend: root.backend
-            feature: "hybrid-mode"
-            icon: "monitor-symbolic"
-            title: Labels.featureName(feature)
-            description: qsTr("Hybrid saves power. dGPU lets the NVIDIA GPU drive the screen directly, which is faster in games.")
-            choose: value => value === "off" ? discreteDialog.open() : root.backend.setFeature("hybrid-mode", value)
-        }
-
-        Kirigami.Separator {
-            Layout.fillWidth: true
-            visible: root.has("over-drive") && root.has("hybrid-mode")
-        }
-
-        ToggleRow {
-            backend: root.backend
-            feature: "over-drive"
-            icon: "speedometer"
-            title: Labels.featureName(feature)
-            summary: qsTr("Improve response time of the built-in display.")
-        }
-    }
-
-    Question {
-        id: discreteDialog
-
-        title: qsTr("Switch to dGPU?")
-        subtitle: qsTr("After the next restart only the NVIDIA GPU runs the screen, and the battery drains faster.\n\nIf the screen stays black after restarting, press F2 while the laptop starts and change Graphics Device in the BIOS away from discrete.")
-        action: qsTr("Switch to dGPU")
-        actionIcon: "monitor-symbolic"
-        onConfirmed: root.backend.setFeature("hybrid-mode", "off")
     }
 
     SectionTitle {
         text: qsTr("Input")
-        visible: root.has("fn-lock", "win-key", "touchpad-lock", "camera")
+        visible: root.has("fn-lock", "camera")
     }
 
     Group {
-        visible: root.has("fn-lock", "win-key", "touchpad-lock", "camera")
+        visible: root.has("fn-lock", "camera")
 
         ToggleRow {
             backend: root.backend
@@ -239,33 +143,7 @@ ScrollPage {
 
         Kirigami.Separator {
             Layout.fillWidth: true
-            visible: root.has("win-key") && root.has("fn-lock")
-        }
-
-        ToggleRow {
-            backend: root.backend
-            feature: "win-key"
-            icon: "lock"
-            title: Labels.featureName(feature)
-            summary: qsTr("Turns the Windows key off, on the built-in keyboard only.")
-        }
-
-        Kirigami.Separator {
-            Layout.fillWidth: true
-            visible: root.has("touchpad-lock") && root.has("fn-lock", "win-key")
-        }
-
-        ToggleRow {
-            backend: root.backend
-            feature: "touchpad-lock"
-            icon: "input-touchpad-symbolic"
-            title: Labels.featureName(feature)
-            summary: qsTr("Turns the touchpad off. You need a mouse or the keyboard to turn it back on.")
-        }
-
-        Kirigami.Separator {
-            Layout.fillWidth: true
-            visible: root.has("camera") && root.has("fn-lock", "win-key", "touchpad-lock")
+            visible: root.has("camera") && root.has("fn-lock")
         }
 
         ToggleRow {

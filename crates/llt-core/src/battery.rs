@@ -6,7 +6,7 @@ use std::{
 
 use serde::Serialize;
 
-use crate::{Sysfs, charger};
+use crate::Sysfs;
 
 const SUPPLIES: &str = "class/power_supply";
 const CHARGING: &str = "Charging";
@@ -45,7 +45,6 @@ pub struct Pack {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Adapter {
     pub connected: bool,
-    pub weak: bool,
     pub usb_watts: Option<f64>,
 }
 
@@ -246,7 +245,6 @@ fn adapter(sys: &Sysfs) -> Option<Adapter> {
     let connected = adapter_connected(sys)?;
     Some(Adapter {
         connected,
-        weak: charger::low_wattage(sys) == Some(true),
         usb_watts: supplies(sys, &["USB"])
             .iter()
             .filter(|dir| online(sys, dir) == Some(true))

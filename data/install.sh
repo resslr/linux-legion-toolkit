@@ -19,6 +19,7 @@ polkit=$share/polkit-1/actions/$name.policy
 older_polkit=/usr/share/polkit-1/actions/$name.policy
 launcher=$share/applications/$name.desktop
 icon=$share/icons/hicolor/scalable/apps/$name.svg
+replaced_curve=/var/lib/lltd/fan-curve-replaced.json
 
 [ "$(id -u)" = 0 ] || { echo "run this with sudo" >&2; exit 1; }
 
@@ -36,6 +37,12 @@ check_system() {
             exit 1
         }
     done
+}
+
+check_fan_curve() {
+    [ -e "$replaced_curve" ] || return 0
+    echo "nothing was installed, because your own fan curve is still in use and this version cannot restore Lenovo's. Choose Quiet, Balance or Performance, then try again. If the driver legion_laptop is gone, delete $replaced_curve instead." >&2
+    exit 1
 }
 
 reload() {
@@ -66,6 +73,7 @@ action=${1-install}
 case $action in
 install | services)
     check_system
+    check_fan_curve
     for file in target/release/llt target/release/lltd target/release/llt-gpu target/release/llt-keys target/release/llt-agent; do
         [ -f "$file" ] || { echo "$file is missing, run: cargo build --release" >&2; exit 1; }
     done

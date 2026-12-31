@@ -4,6 +4,7 @@ use llt_core::FeatureId;
 
 use crate::{
     clock::LocalTime,
+    retired,
     spec::{Field, Input, Kind},
     usb,
     watching::SHORTEST_IDLE,
@@ -37,7 +38,6 @@ pub enum Happening {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Trigger {
     Charger(bool),
-    LowWattageCharger,
     BatteryBelow(u32),
     BatteryAbove(u32),
     PowerMode(String),
@@ -59,7 +59,7 @@ pub enum Trigger {
     DisplaysOn(bool),
     Hdr(bool),
     PresetInUse(String),
-    GpuMode(String),
+    Retired,
 }
 
 impl Trigger {
@@ -77,7 +77,6 @@ impl Trigger {
     pub fn holds(&self, world: &World) -> Option<bool> {
         match self {
             Self::Charger(on) => world.charger.map(|now| now == *on),
-            Self::LowWattageCharger => world.low_wattage,
             Self::BatteryBelow(percent) => world.battery.map(|now| u32::from(now) < *percent),
             Self::BatteryAbove(percent) => world.battery.map(|now| u32::from(now) > *percent),
             Self::PowerMode(mode) => world.power_mode.as_ref().map(|now| now == mode),
@@ -102,7 +101,7 @@ impl Trigger {
             Self::DisplaysOn(on) => world.displays_on.map(|now| now == *on),
             Self::Hdr(on) => world.hdr.map(|now| now == *on),
             Self::PresetInUse(preset) => world.preset_in_use(preset),
-            Self::GpuMode(mode) => world.gpu_mode.as_ref().map(|now| now == mode),
+            Self::Retired => None,
             Self::Time { .. } | Self::Moment(_) | Self::Periodic(_) => Some(false),
         }
     }
@@ -112,7 +111,7 @@ impl Trigger {
             (Self::Moment(wanted), Happening::Moment(moment)) => *wanted == moment,
             (Self::Time { .. }, Happening::Minute(now)) => self.is_at(now) == Some(true),
             (Self::Periodic(period), Happening::Period(passed)) => *period == passed,
-            (Self::GpuMode(_), Happening::Moment(Moment::Startup)) | (_, Happening::Change) => {
+            (_, Happening::Change) => {
                 self.holds(before) == Some(false) && self.holds(after) == Some(true)
             }
             _ => false,
@@ -138,12 +137,9 @@ impl Trigger {
             | (Self::DisplaysOn(a), Self::DisplaysOn(b))
             | (Self::Hdr(a), Self::Hdr(b)) => a != b,
             (Self::PowerMode(a), Self::PowerMode(b))
-            | (Self::PresetInUse(a), Self::PresetInUse(b))
-            | (Self::GpuMode(a), Self::GpuMode(b)) => a != b,
+            | (Self::PresetInUse(a), Self::PresetInUse(b)) => a != b,
             (Self::PowerMode(mode), Self::PresetInUse(_)) => mode != CUSTOM_MODE,
-            (Self::Charger(false), Self::LowWattageCharger)
-            | (Self::Wifi(_), Self::NoWifi)
-            | (Self::Inactive(_), Self::Active) => true,
+            (Self::Wifi(_), Self::NoWifi) | (Self::Inactive(_), Self::Active) => true,
             (Self::BatteryBelow(below), Self::BatteryAbove(above)) => {
                 below.saturating_sub(*above) < 2
             }
@@ -260,16 +256,11 @@ pub fn kinds() -> Vec<Kind<Trigger>> {
             },
         )
     };
-    vec![
+    let mut kinds = vec![
         plain(
             "charger-connected",
             "When AC power adapter is connected",
             Trigger::Charger(true),
-        ),
-        plain(
-            "low-wattage-charger-connected",
-            "When low wattage AC power adapter is connected",
-            Trigger::LowWattageCharger,
         ),
         plain(
             "charger-disconnected",
@@ -307,16 +298,6 @@ pub fn kinds() -> Vec<Kind<Trigger>> {
                 Input::Choice { known: vec![] },
             )],
             |item| Trigger::PresetInUse(item.text("preset")),
-        ),
-        Kind::new(
-            "gpu-mode",
-            "When GPU Working Mode is changed",
-            vec![Field::new(
-                "mode",
-                "GPU Working Mode",
-                Input::value_of(FeatureId::HybridMode),
-            )],
-            |item| Trigger::GpuMode(item.text("mode")),
         ),
         apps("app-running", "When app starts", true),
         apps("app-stopped", "When app closes", false),
@@ -424,7 +405,9 @@ pub fn kinds() -> Vec<Kind<Trigger>> {
         ),
         devices("device-connected", "When device is connected", true),
         devices("device-disconnected", "When device is disconnected", false),
-    ]
+    ];
+    kinds.extend(retired::triggers());
+    kinds
 }
 
 #[cfg(test)]
@@ -450,7 +433,6 @@ mod tests {
     fn opposite_states_exclude_each_other() {
         for (first, second) in [
             ("charger-connected", "charger-disconnected"),
-            ("low-wattage-charger-connected", "charger-disconnected"),
             ("game-running", "game-stopped"),
             ("lid-opened", "lid-closed"),
             ("screen-locked", "screen-unlocked"),
@@ -464,7 +446,7 @@ mod tests {
             assert!(plain(first, second), "{first} {second}");
         }
         for (first, second) in [
-            ("charger-connected", "low-wattage-charger-connected"),
+            ("low-wattage-charger-connected", "charger-disconnected"),
             ("charger-connected", "charger-connected"),
             ("lid-closed", "display-connected"),
             ("startup", "charger-connected"),

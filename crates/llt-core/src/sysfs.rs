@@ -63,6 +63,18 @@ impl Sysfs {
         value.parse().map_err(|_| self.bad_value(path, value))
     }
 
+    pub(crate) fn is_on(&self, path: impl AsRef<Path>) -> Result<bool> {
+        match self.parse::<u8>(&path)? {
+            0 => Ok(false),
+            1 => Ok(true),
+            n => Err(self.bad_value(path, n.to_string())),
+        }
+    }
+
+    pub(crate) fn turn(&self, path: impl AsRef<Path>, on: bool) -> Result<()> {
+        self.write(path, if on { "1" } else { "0" })
+    }
+
     pub fn children(&self, dir: impl AsRef<Path>) -> Vec<PathBuf> {
         let dir = dir.as_ref();
         let mut out: Vec<_> = fs::read_dir(self.root.join(dir))

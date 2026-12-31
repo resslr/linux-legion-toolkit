@@ -18,6 +18,7 @@ mod pace;
 mod processes;
 mod programs;
 mod radios;
+mod retired;
 mod rfkill;
 mod rules;
 mod screens;
@@ -136,7 +137,6 @@ async fn run(test_service: bool) -> Result<(), Box<dyn std::error::Error>> {
             Helper::new(Connection::system().await?),
             session.clone(),
         )?,
-        state: env::var_os("STATE_DIRECTORY").map(Into::into),
     });
     let watch = serve(&session, laptop, rules, first_start(&login)).await?;
     let emitter = SignalEmitter::new(&session, OBJECT_PATH)?.into_owned();

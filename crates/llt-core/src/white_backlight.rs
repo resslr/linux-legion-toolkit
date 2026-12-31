@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use crate::{
     Error, FeatureId, Result, Sysfs,
-    features::{IDEAPAD, LEGION, State},
+    features::{IDEAPAD, State},
     lighting,
 };
 
@@ -51,9 +51,8 @@ fn light(sys: &Sysfs) -> Option<PathBuf> {
     if lighting::kind(sys).is_some() {
         return None;
     }
-    [IDEAPAD, LEGION]
-        .iter()
-        .flat_map(|driver| sys.children(format!("{driver}/leds")))
+    sys.children(format!("{IDEAPAD}/leds"))
+        .into_iter()
         .find(|dir| {
             dir.file_name()
                 .is_some_and(|name| name.to_string_lossy().starts_with(NAME))

@@ -139,8 +139,8 @@ impl FakeToolkit {
     fn get_custom_mode(&self) -> String {
         json!({
             "on": false, "blocked": null, "active": self.preset,
-            "presets": [{ "name": "Default", "limits": {}, "fan_curve": null }],
-            "limits": [], "fan_curve": null, "power_modes": {}
+            "presets": [{ "name": "Default", "limits": {} }],
+            "limits": []
         })
         .to_string()
     }
@@ -150,10 +150,10 @@ impl FakeToolkit {
         json!({
             "on": true, "blocked": null, "active": "Silent",
             "presets": [
-                { "name": "Default", "limits": {}, "fan_curve": null },
-                { "name": "Silent", "limits": {}, "fan_curve": null }
+                { "name": "Default", "limits": {} },
+                { "name": "Silent", "limits": {} }
             ],
-            "limits": [], "fan_curve": null, "power_modes": {}
+            "limits": []
         })
         .to_string()
     }
@@ -448,7 +448,6 @@ impl World {
                 session,
             )
             .unwrap(),
-            state: None,
         })
     }
 
@@ -645,7 +644,6 @@ fn the_catalog_describes_this_laptop() {
             let lighting = find("steps", "keyboard-brightness").unwrap();
             assert_eq!(lighting["unavailable"], "No compatible keyboards found.");
             assert!(find("steps", "battery").unwrap()["unavailable"].is_string());
-            assert!(find("steps", "hybrid-mode").is_none());
             assert!(find("triggers", "battery-below").unwrap()["unavailable"].is_string());
             assert_eq!(
                 find("triggers", "startup").unwrap()["unavailable"],

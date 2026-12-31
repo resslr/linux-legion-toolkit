@@ -14,11 +14,9 @@ ScrollPage {
     readonly property var names: (custom.presets ?? []).map(preset => preset.name)
     readonly property var saved: (custom.presets ?? []).find(preset => preset.name === shown) ?? null
     readonly property bool running: (custom.on ?? false) && shown === custom.active
-    readonly property bool edited: saved !== null
-        && (JSON.stringify(limits) !== JSON.stringify(savedLimits()) || JSON.stringify(levels) !== JSON.stringify(savedLevels()))
+    readonly property bool edited: saved !== null && JSON.stringify(limits) !== JSON.stringify(savedLimits())
     property string shown
     property var limits: ({})
-    property var levels: []
     property string untouched
     property string renaming
     readonly property bool applicable: running || !custom.blocked
@@ -32,19 +30,14 @@ ScrollPage {
         return result
     }
 
-    function savedLevels() {
-        return custom.fan_curve ? [...(saved?.fan_curve ?? custom.fan_curve.default)] : []
-    }
-
     function show(name) {
         shown = name
         limits = savedLimits()
-        levels = savedLevels()
-        untouched = JSON.stringify([limits, levels])
+        untouched = JSON.stringify(limits)
     }
 
     function preset(name) {
-        return JSON.stringify({ name: name, limits: limits, fan_curve: levels.length > 0 ? levels : null })
+        return JSON.stringify({ name: name, limits: limits })
     }
 
     function setLimit(id, value) {
@@ -68,7 +61,7 @@ ScrollPage {
             }
             if (!root.names.includes(root.shown))
                 root.show(root.custom.active)
-            else if (!root.edited || JSON.stringify([root.limits, root.levels]) === root.untouched)
+            else if (!root.edited || JSON.stringify(root.limits) === root.untouched)
                 root.show(root.shown)
         }
 
@@ -175,43 +168,6 @@ ScrollPage {
     }
 
     SectionTitle {
-        visible: curveView.visible
-        text: qsTr("Fan curve")
-    }
-
-    Hint {
-        visible: curveView.visible
-        text: qsTr("Drag a point to set how fast the fans run as the laptop gets hotter. The two hottest points keep a safe minimum.")
-    }
-
-    Group {
-        id: curveView
-
-        visible: root.loaded && root.levels.length > 0
-
-        FanCurveView {
-            Layout.fillWidth: true
-            curve: root.custom.fan_curve ?? { rpm: [], minimum: [], max_level: 10 }
-            levels: root.levels
-            onEdited: levels => root.levels = levels
-        }
-
-        RowLayout {
-            Hint {
-                text: root.backend.fans.map(fan => qsTr("%1: %2").arg(Labels.sensorName(fan.name)).arg(Labels.rpm(fan.rpm)).replace(/ /g, "\u00a0")).join("   ")
-                font.features: { "tnum": 1 }
-            }
-
-            Controls.Button {
-                text: qsTr("Lenovo's curve")
-                icon.name: "edit-reset"
-                enabled: JSON.stringify(root.levels) !== JSON.stringify(root.custom.fan_curve?.default)
-                onClicked: root.levels = [...root.custom.fan_curve.default]
-            }
-        }
-    }
-
-    SectionTitle {
         visible: (root.custom.limits ?? []).length > 0
         text: qsTr("Power and temperature")
     }
@@ -223,34 +179,6 @@ ScrollPage {
 
     Group {
         visible: root.adjustable.length > 0
-
-        Flow {
-            id: shortcuts
-
-            readonly property var modes: ["quiet", "balance", "performance", "extreme"].filter(mode => root.custom.power_modes?.[mode])
-
-            Layout.fillWidth: true
-            visible: modes.length > 0
-            spacing: Kirigami.Units.smallSpacing
-
-            Controls.Label {
-                height: Kirigami.Units.gridUnit * 2
-                verticalAlignment: Text.AlignVCenter
-                text: qsTr("Use the CPU power of:")
-            }
-
-            Repeater {
-                model: shortcuts.modes
-
-                Controls.Button {
-                    required property string modelData
-
-                    text: Labels.value("power-mode", modelData)
-                    Accessible.name: qsTr("Use the CPU power of %1").arg(text)
-                    onClicked: root.limits = Object.assign({}, root.limits, root.custom.power_modes[modelData])
-                }
-            }
-        }
 
         Repeater {
             model: root.adjustable.length

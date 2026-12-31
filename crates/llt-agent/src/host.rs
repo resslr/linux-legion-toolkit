@@ -1,6 +1,5 @@
 use std::{
     collections::BTreeSet,
-    fs,
     path::PathBuf,
     sync::{
         Arc, Mutex,
@@ -9,17 +8,18 @@ use std::{
     },
 };
 
-use llt_core::{FeatureId, Sysfs, battery, charger, custom::CustomMode, features};
+use llt_core::{FeatureId, Sysfs, battery, custom::CustomMode, features};
 use zbus::{Connection, OwnedFd};
 
 use crate::{
     connectors,
     desktop::{self, explain},
-    engine::{GpuModes, Host, Message, Outcome, Playing},
+    engine::{Host, Message, Outcome, Playing},
     macros::Macros,
     processes::{self, Processes},
     programs,
     radios::BeforeAirplaneMode,
+    retired,
     rfkill::Rfkill,
     screens::BuiltIn,
     session::{DesktopSession, Support},
@@ -31,7 +31,6 @@ use crate::{
 };
 
 pub const SERVICE: &str = "The lltd service";
-const GPU_MODE: &str = "gpu-mode";
 
 #[zbus::proxy(
     interface = "io.github.LinuxLegionToolkit1",
@@ -79,7 +78,6 @@ pub struct Laptop {
     pub in_foreground: AtomicBool,
     pub sleep_lock: Mutex<Option<OwnedFd>>,
     pub macros: Macros,
-    pub state: Option<PathBuf>,
 }
 
 impl Laptop {
@@ -117,17 +115,6 @@ impl Laptop {
     ) -> Result<T, String> {
         self.ask_desktop(|desktop| act(&desktop.built_in_display()?))
             .await
-    }
-
-    fn last_gpu_mode(&self, now: &str) -> Option<String> {
-        let file = self.state.as_ref()?.join(GPU_MODE);
-        let before = fs::read_to_string(&file).ok();
-        if before.as_deref() != Some(now)
-            && let Err(e) = fs::write(&file, now)
-        {
-            eprintln!("{}: {e}", file.display());
-        }
-        before
     }
 
     pub fn check_foreground(&self) -> Result<(), String> {
@@ -204,6 +191,7 @@ impl Laptop {
             Step::Program(command) => programs::start(&self.session, command).await.map(|()| None),
             Step::Macro(action) => self.macros.change(*action).map(|()| None),
             Step::Delay(_) | Step::QuickAction(_) => Ok(None),
+            Step::Retired => Err(retired::REASON.into()),
         }
     }
 
@@ -259,10 +247,6 @@ impl Host for SharedLaptop {
                 .map(|feature| feature.value),
             external_display: connectors::external_display(sys),
         }
-    }
-
-    fn low_wattage_charger(&self) -> Option<bool> {
-        charger::low_wattage(&self.laptop.sys)
     }
 
     fn processes(&self, names: &BTreeSet<String>) -> Processes {
@@ -321,17 +305,5 @@ impl Host for SharedLaptop {
             .inspect_err(|e| eprintln!("the active preset is not known: {e}"))
             .ok()
             .map(|custom| custom.presets.active)
-    }
-
-    fn gpu_modes(&self) -> GpuModes {
-        let now = features::read(&self.laptop.sys, FeatureId::HybridMode)
-            .ok()
-            .map(|feature| feature.value);
-        GpuModes {
-            before: now
-                .as_deref()
-                .and_then(|now| self.laptop.last_gpu_mode(now)),
-            now,
-        }
     }
 }

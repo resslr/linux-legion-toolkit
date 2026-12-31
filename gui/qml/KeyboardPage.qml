@@ -22,9 +22,6 @@ ScrollPage {
     property string untouched
     readonly property bool edited: editorOpen && JSON.stringify(editor.effect) !== untouched
     readonly property bool narrow: steadyWidth < Kirigami.Units.gridUnit * 32
-    readonly property bool hasLidLogo: backend.features["panel-logo-backlight"] !== undefined
-    readonly property bool hasPortLights: backend.features["ports-backlight"] !== undefined
-    readonly property bool hasOtherLights: hasLidLogo || hasPortLights
     readonly property var displaced: (lighting.effects ?? []).filter((effect, index) =>
         index !== editing && cannotStay(ruleFor(effect.kind), effect))
 
@@ -345,36 +342,6 @@ ScrollPage {
                 onEdited: root.openEditor(index)
                 onDeleted: root.removeEffect(index)
             }
-        }
-    }
-
-    SectionTitle {
-        visible: root.hasOtherLights
-        text: qsTr("Other lights")
-    }
-
-    Group {
-        visible: root.hasOtherLights
-
-        ToggleRow {
-            backend: root.backend
-            feature: "panel-logo-backlight"
-            icon: "computer-symbolic"
-            title: Labels.featureName(feature)
-            summary: qsTr("The Legion logo on the back of the lid.")
-        }
-
-        Kirigami.Separator {
-            Layout.fillWidth: true
-            visible: root.hasLidLogo && root.hasPortLights
-        }
-
-        ToggleRow {
-            backend: root.backend
-            feature: "ports-backlight"
-            icon: "drive-removable-media-usb-symbolic"
-            title: Labels.featureName(feature)
-            summary: qsTr("The lights at the ports on the back.")
         }
     }
 

@@ -24,8 +24,6 @@ struct Bench {
     slept: Cell<Duration>,
     minute: Cell<i64>,
     hardware: RefCell<Hardware>,
-    low_wattage: Cell<Option<bool>>,
-    wattage_looks: Cell<u32>,
     processes: RefCell<Processes>,
     scans: Cell<u32>,
     after_scan: RefCell<Option<Hardware>>,
@@ -44,7 +42,6 @@ struct Bench {
     usb: RefCell<BTreeSet<String>>,
     preset: RefCell<Option<String>>,
     preset_reads: Cell<u32>,
-    gpu_modes: RefCell<GpuModes>,
     runs: RefCell<Vec<Run>>,
 }
 
@@ -59,11 +56,6 @@ struct Shared(Rc<Bench>);
 impl Host for Shared {
     fn hardware(&self) -> Hardware {
         self.0.hardware.borrow().clone()
-    }
-
-    fn low_wattage_charger(&self) -> Option<bool> {
-        self.0.wattage_looks.set(self.0.wattage_looks.get() + 1);
-        self.0.low_wattage.get()
     }
 
     fn processes(&self, names: &BTreeSet<String>) -> Processes {
@@ -145,10 +137,6 @@ impl Host for Shared {
             *self.0.hardware.borrow_mut() = changed;
         }
         self.0.preset.borrow().clone()
-    }
-
-    fn gpu_modes(&self) -> GpuModes {
-        self.0.gpu_modes.borrow().clone()
     }
 }
 
@@ -332,103 +320,6 @@ fn a_change_fires_once_and_a_repeat_does_not() {
     test.charger(true);
     assert_eq!(test.notes(), ["out", "in"]);
     assert_eq!(test.last().cause, "charger-connected");
-}
-
-fn low_wattage_rule(run_on_startup: bool) -> Value {
-    let mut rule = rule(
-        "Weak",
-        on("low-wattage-charger-connected"),
-        json!([note("weak")]),
-    );
-    rule["run_on_startup"] = json!(run_on_startup);
-    rule
-}
-
-impl Test {
-    fn low_wattage(&mut self, low: bool) {
-        self.bench.low_wattage.set(Some(low));
-        self.send(Message::HardwareChanged);
-    }
-}
-
-#[test]
-fn a_low_wattage_charger_counts_once_it_stays_that_way() {
-    let mut test = Test::new(json!([low_wattage_rule(false)]));
-    test.low_wattage(false);
-    test.low_wattage(true);
-    test.pass(5);
-    test.low_wattage(false);
-    test.pass(30);
-    assert!(test.notes().is_empty());
-    test.low_wattage(true);
-    test.pass(9);
-    assert!(test.notes().is_empty());
-    test.pass(1);
-    assert_eq!(test.notes(), ["weak"]);
-    test.bench.low_wattage.set(None);
-    test.send(Message::HardwareChanged);
-    test.low_wattage(true);
-    test.pass(60);
-    assert_eq!(test.notes(), ["weak"]);
-}
-
-#[test]
-fn a_weak_charger_that_is_recognized_late_is_not_missed() {
-    let start = || {
-        let mut test = Test::new(json!([low_wattage_rule(false)]));
-        test.bench.low_wattage.set(Some(false));
-        test.charger(false);
-        test.pass(300);
-        test
-    };
-    let mut test = start();
-    assert_eq!(test.engine.idle_time(), None);
-    for first_answer in [None, Some(false)] {
-        for (late, longest) in [(2, 20), (100, 140)] {
-            test = start();
-            test.bench.low_wattage.set(first_answer);
-            test.charger(true);
-            test.pass(late);
-            test.bench.low_wattage.set(Some(true));
-            test.pass(9);
-            assert!(test.notes().is_empty());
-            test.pass(longest - late - 9);
-            assert_eq!(test.notes(), ["weak"]);
-        }
-    }
-    test = start();
-    test.charger(true);
-    test.pass(3600);
-    assert!(test.notes().is_empty());
-}
-
-#[test]
-fn a_low_wattage_charger_that_was_there_before_only_counts_at_startup() {
-    for (startup, expected) in [(false, vec![]), (true, vec!["weak"])] {
-        let mut test = Test::prepare(json!([]));
-        test.bench.low_wattage.set(Some(true));
-        test.send(Message::Rules(program(json!([low_wattage_rule(true)]))));
-        test.send(Message::Ready { startup });
-        test.pass(60);
-        assert_eq!(test.notes(), expected);
-    }
-}
-
-#[test]
-fn the_wattage_is_only_read_for_a_rule() {
-    let mut test = Test::new(json!([rule(
-        "Plug",
-        on("charger-connected"),
-        json!([note("in")])
-    )]));
-    test.charger(false);
-    test.low_wattage(true);
-    test.pass(60);
-    assert_eq!(test.bench.wattage_looks.get(), 0);
-    test.send(Message::Rules(program(json!([low_wattage_rule(false)]))));
-    test.pass(60);
-    assert!(test.bench.wattage_looks.get() > 0);
-    assert!(test.notes().is_empty());
 }
 
 #[test]

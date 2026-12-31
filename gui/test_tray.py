@@ -34,7 +34,7 @@ def power_status(value, blocked=None):
     ]
     return {
         **status("off"),
-        "features": [{"id": "power-mode", "value": value, "choices": choices, "requested": None}],
+        "features": [{"id": "power-mode", "value": value, "choices": choices}],
     }
 
 
@@ -155,15 +155,6 @@ class NotifierTest(TemporaryConfig):
         self.notifier.upower_changed("", {"LidIsClosed": True}, [])
         self.notifier.upower_changed("", {"OnBattery": False}, [])
         self.assertEqual(self.shown, [("AC adapter connected",)])
-
-    def test_a_low_wattage_charger_has_its_own_setting(self):
-        self.assertFalse(self.backend.settings.get("notify-charger"))
-        self.notifier.low_wattage_charger_connected()
-        self.assertEqual([title for title, _ in self.shown], ["AC adapter connected (Low wattage)"])
-        self.backend.settings.set("notify-charger", True)
-        self.backend.settings.set("notify-weak-charger", False)
-        self.notifier.low_wattage_charger_connected()
-        self.assertEqual(len(self.shown), 1)
 
 
 class TrayTest(TemporaryConfig):

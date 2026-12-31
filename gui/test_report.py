@@ -18,11 +18,11 @@ FULL = {
     },
     "features": [
         {
-            "id": "hybrid-mode",
-            "value": "on",
+            "id": "power-mode",
+            "value": "quiet",
             "choices": [
-                {"value": "on", "blocked": None},
-                {"value": "onauto", "blocked": "Can freeze Linux"},
+                {"value": "quiet", "blocked": None},
+                {"value": "extreme", "blocked": "Needs the power adapter"},
             ],
         }
     ],
@@ -37,7 +37,6 @@ FULL = {
     "temperatures": [{"name": "CPU", "celsius": 57.4}, {"name": "GPU", "celsius": None}],
     "battery": {"cycles": 200, "packs": [{"manufacturer": "COSMX"}]},
     "problems": ["battery: unexpected value"],
-    "driver": "ready",
 }
 
 
@@ -59,9 +58,8 @@ class ReportTest(unittest.TestCase):
         lines = report.compose(FULL, "0.1.0", self.root).splitlines()
         for line in (
             "Legion 7 16IAX10 (83KY), BIOS RXCN79WW",
-            "Driver legion_laptop: ready",
             "Lighting controller: 048D:C197",
-            "  hybrid-mode: on [on, onauto (blocked)]",
+            "  power-mode: quiet [quiet, extreme (blocked)]",
             "  ppt_pl1_spl: 70 [50..110]",
             "  ppt_pl1_tau: 56 [fixed]",
             "  Fan 1: 2300 of 5700 RPM",
@@ -82,9 +80,8 @@ class ReportTest(unittest.TestCase):
 
     def test_empty_parts_are_named(self):
         bare = {**FULL, "features": [], "limits": [], "fans": [], "temperatures": []}
-        text = report.compose({**bare, "problems": [], "driver": None}, "", self.root)
+        text = report.compose({**bare, "problems": []}, "", self.root)
         self.assertEqual(text.count("  none"), 4)
-        self.assertIn("Driver legion_laptop: unknown", text)
         self.assertIn("Lighting controller: none", text)
 
     def test_desktop(self):
