@@ -41,7 +41,7 @@ ScrollPage {
 
         GridLayout {
             Layout.fillWidth: true
-            columns: root.steadyWidth < Kirigami.Units.gridUnit * 34 ? 3 : 6
+            columns: root.steadyWidth < Kirigami.Units.gridUnit * 34 ? 2 : 4
             columnSpacing: Kirigami.Units.gridUnit
             rowSpacing: Kirigami.Units.largeSpacing
 
@@ -51,11 +51,12 @@ ScrollPage {
                 Reading {
                     required property int index
                     readonly property var sensor: root.backend.temperatures[index] ?? { name: "", celsius: null }
+                    readonly property real limit: sensor.limit ?? 105
 
                     label: Labels.sensorName(sensor.name)
-                    warning: (sensor.celsius ?? 0) >= 95
+                    warning: (sensor.celsius ?? 0) >= limit - 10
                     value: typeof sensor.celsius === "number" ? qsTr("%1 °C").arg(Math.round(sensor.celsius)) : qsTr("Inactive")
-                    level: (sensor.celsius ?? 0) / 105
+                    level: (sensor.celsius ?? 0) / limit
                 }
             }
 

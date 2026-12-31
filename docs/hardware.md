@@ -35,6 +35,9 @@ How `lltd` talks to the laptop, and what was learned about Lenovo's firmware and
   keeps the driver's names and the limit IDs.
 - The CPU temperature is the one of the whole processor: `Package id 0` of `coretemp` on Intel, `Tctl`
   of `k10temp` on AMD. The GPU's is on its own page, because reading it wakes the GPU.
+- RAM is the warmest module that `spd5118` (DDR5) or `jc42` (DDR4) reports, SSD the first sensor of
+  each `nvme` drive, in the order of `/dev/nvme*`. A reading is marked from 10 °C below the `crit` of
+  its sensor, or from 95 °C if that is missing or implausible.
 
 ## Keyboard with a Spectrum backlight
 

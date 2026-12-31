@@ -78,7 +78,7 @@ packaging/appimage/build.sh      # needs podman, writes to target/appimage
 ## What is supported
 
 - Read: power mode, battery mode, always-on USB, flip to start, Fn lock, touchpad lock, camera, custom
-  mode limits, fan speeds, CPU temperature, battery.
+  mode limits, fan speeds, temperatures of CPU, RAM and SSDs, battery.
 - Change: power mode, battery mode, always-on USB, flip to start, Fn lock, touchpad lock, camera.
 - Custom mode (LLT's `godmode`): presets with power limits and temperature limits.
 
