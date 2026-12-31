@@ -1,0 +1,69 @@
+FROM docker.io/library/rust:slim-bookworm AS services
+WORKDIR /build
+COPY Cargo.toml Cargo.lock ./
+COPY crates crates
+RUN cargo build --locked --release
+
+FROM docker.io/library/debian:12 AS qt
+ARG QT_VERSION=6.12.1
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates python3-venv
+RUN python3 -m venv /opt/tools && /opt/tools/bin/pip install --no-cache-dir aqtinstall==3.3.0 cmake==4.5.2
+RUN /opt/tools/bin/aqt install-qt linux desktop ${QT_VERSION} linux_gcc_64 -O /opt/qt -m qtshadertools
+
+FROM docker.io/library/debian:12 AS kde
+ARG QT_VERSION=6.12.1
+ARG KDE_VERSION=6.33.0
+ENV QT_FOLDER=/opt/qt/${QT_VERSION}/gcc_64
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl g++ gettext git libdbus-1-3 libegl-dev libfontconfig1 libgl-dev \
+    libglib2.0-0 libopengl-dev libvulkan-dev libxkbcommon-dev ninja-build perl python3-lxml \
+    python3-venv xz-utils zlib1g-dev
+COPY --from=qt /opt/qt /opt/qt
+COPY --from=qt /opt/tools /opt/tools
+ENV PATH=/opt/tools/bin:/usr/bin:/bin
+WORKDIR /build
+COPY packaging/appimage/kde-build.sh packaging/appimage/frameworks.sha256 ./
+RUN sh kde-build.sh ${KDE_VERSION} extra-cmake-modules
+RUN sh kde-build.sh ${KDE_VERSION} kconfig
+RUN sh kde-build.sh ${KDE_VERSION} kguiaddons -DWITH_WAYLAND=OFF -DWITH_X11=OFF -DBUILD_PYTHON_BINDINGS=OFF
+RUN sh kde-build.sh ${KDE_VERSION} ki18n
+RUN sh kde-build.sh ${KDE_VERSION} kcolorscheme
+RUN sh kde-build.sh ${KDE_VERSION} kwidgetsaddons -DBUILD_PYTHON_BINDINGS=OFF
+RUN sh kde-build.sh ${KDE_VERSION} karchive -DWITH_BZIP2=OFF -DWITH_LIBLZMA=OFF -DWITH_OPENSSL=OFF -DWITH_LIBZSTD=OFF
+RUN sh kde-build.sh ${KDE_VERSION} breeze-icons -DPython_EXECUTABLE=/usr/bin/python3 -DPython3_EXECUTABLE=/usr/bin/python3
+RUN sh kde-build.sh ${KDE_VERSION} kiconthemes
+RUN sh kde-build.sh ${KDE_VERSION} sonnet -DSONNET_USE_WIDGETS=OFF -DSONNET_NO_BACKENDS=ON
+RUN apt-get install -y --no-install-recommends bzip2 spirv-tools
+RUN sh kde-build.sh ${KDE_VERSION} kirigami -DCMAKE_DISABLE_FIND_PACKAGE_OpenMP=ON
+RUN sh kde-build.sh ${KDE_VERSION} qqc2-desktop-style
+
+FROM docker.io/library/debian:12 AS python
+ARG QT_VERSION=6.12.1
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates python3-venv
+RUN python3 -m venv /opt/tools && /opt/tools/bin/pip install --no-cache-dir uv==0.14.0
+RUN /opt/tools/bin/uv python install 3.13 --install-dir /opt/python \
+    && mv /opt/python/cpython-3.13.*-linux-x86_64-gnu /opt/runtime \
+    && /opt/tools/bin/uv pip install --python /opt/runtime/bin/python3 --break-system-packages --no-cache pyside6-essentials==${QT_VERSION}
+
+FROM python AS app
+ARG VERSION
+RUN apt-get install -y --no-install-recommends \
+    libdbus-1-3 libegl1 libfontconfig1 libgl1 libglib2.0-0 libwayland-cursor0 \
+    libwayland-egl1 libx11-xcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+    libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-sync1 libxcb-util1 libxcb-xfixes0 \
+    libxcb-xkb1 libxkbcommon-x11-0 patchelf squashfs-tools
+ADD --checksum=sha256:2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d \
+    https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 /build/runtime
+RUN mkdir /AppDir && cp -a /opt/runtime /AppDir/python
+COPY --from=kde /opt/kde /opt/kde
+COPY --from=services /build/target/release/llt /build/target/release/lltd \
+    /build/target/release/llt-gpu /build/target/release/llt-keys \
+    /build/target/release/llt-agent /build/services/
+COPY LICENSE NOTICE /build/
+COPY data /build/data
+COPY gui /build/gui
+COPY packaging /build/packaging
+RUN sh /build/packaging/appimage/assemble.sh linux-legion-toolkit-${VERSION}-x86_64.AppImage
+
+FROM scratch
+COPY --from=app /out /

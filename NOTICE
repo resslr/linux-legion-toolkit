@@ -30,3 +30,34 @@ Breeze color schemes (gui/config/*.colors, accent color changed, translated name
 removed)
   https://invent.kde.org/plasma/breeze
   License: LGPL-2.0-or-later
+
+Only in the AppImage
+--------------------
+
+The full license texts are in the folder "licenses" of the AppImage. To unpack it, run the file with
+--appimage-extract. The exact versions, the sources and the build steps are in packaging/appimage.
+
+Qt and PySide6
+  https://code.qt.io
+  License: LGPL-3.0
+
+KDE Frameworks (Kirigami, QQC2 Desktop Style, KIconThemes, Breeze icons and the
+libraries they need)
+  https://invent.kde.org/frameworks
+  License: LGPL-2.0-or-later, LGPL-2.1-or-later and LGPL-3.0-or-later
+
+GLib (only libgthread)
+  https://gitlab.gnome.org/GNOME/glib
+  License: LGPL-2.1-or-later
+
+Python
+  https://www.python.org
+  License: PSF-2.0
+
+libxcb, its utilities and libxkbcommon
+  https://xcb.freedesktop.org, https://xkbcommon.org
+  License: MIT
+
+AppImage runtime
+  https://github.com/AppImage/type2-runtime
+  License: MIT

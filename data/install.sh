@@ -16,6 +16,7 @@ agent_activation=$share/dbus-1/services/$name.Agent.service
 bus_policy=/etc/dbus-1/system.d/$name.conf
 activation=$share/dbus-1/system-services/$name.service
 polkit=$share/polkit-1/actions/$name.policy
+older_polkit=/usr/share/polkit-1/actions/$name.policy
 launcher=$share/applications/$name.desktop
 icon=$share/icons/hicolor/scalable/apps/$name.svg
 
@@ -42,16 +43,31 @@ reload() {
     busctl call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig
 }
 
+caller=${SUDO_USER-}
+[ -n "$caller" ] || [ -z "${PKEXEC_UID-}" ] || caller=$(id -nu "$PKEXEC_UID")
+
 for_user() {
-    [ -n "${SUDO_USER-}" ] && [ "$SUDO_USER" != root ] || return 0
-    systemctl --user --machine="$SUDO_USER@.host" "$@" || true
+    [ -n "$caller" ] && [ "$caller" != root ] || return 0
+    systemctl --user --machine="$caller@.host" "$@" || true
 }
 
-case "${1-install}" in
-install)
+install_app() {
+    rm -rf "$app"
+    for module in gui/*.py; do
+        case $module in gui/test_*) ;; *) install -Dm644 -t "$app" "$module" ;; esac
+    done
+    install -Dm644 -t "$app/qml" gui/qml/*
+    install -Dm644 -t "$app/config" gui/config/*
+    printf '#!/bin/sh\nexec /usr/bin/python3 -I %s/main.py "$@"\n' "$app" | install -Dm755 /dev/stdin "$bin/llt-gui"
+    install -Dm644 "data/$name.desktop" "$launcher"
+}
+
+action=${1-install}
+case $action in
+install | services)
     check_system
     for file in target/release/llt target/release/lltd target/release/llt-gpu target/release/llt-keys target/release/llt-agent; do
-        [ -x "$file" ] || { echo "$file is missing, run: cargo build --release" >&2; exit 1; }
+        [ -f "$file" ] || { echo "$file is missing, run: cargo build --release" >&2; exit 1; }
     done
     install -Dm755 target/release/llt "$bin/llt"
     install -Dm755 target/release/lltd "$bin/lltd"
@@ -69,17 +85,13 @@ install)
     install -Dm644 "data/$name.conf" "$bus_policy"
     install -Dm644 "data/$name.service" "$activation"
     install -Dm644 "data/$name.policy" "$polkit"
-    rm -rf "$app"
-    for module in gui/*.py; do
-        case $module in gui/test_*) ;; *) install -Dm644 -t "$app" "$module" ;; esac
-    done
-    install -Dm644 -t "$app/qml" gui/qml/*
-    install -Dm644 -t "$app/config" gui/config/*
-    printf '#!/bin/sh\nexec /usr/bin/python3 -I %s/main.py "$@"\n' "$app" | install -Dm755 /dev/stdin "$bin/llt-gui"
-    install -Dm644 "data/$name.desktop" "$launcher"
+    if [ -e "$older_polkit" ]; then
+        install -m644 "data/$name.policy" "$older_polkit"
+    fi
     install -Dm644 "data/$name.svg" "$icon"
+    [ "$action" = services ] || install_app
     if command -v restorecon >/dev/null; then
-        restorecon -R "$bin/llt" "$bin/lltd" "$bin/llt-gpu" "$bin/llt-keys" "$bin/llt-agent" "$bin/llt-gui" "$keys_unit" "$keys_activation" "$agent_unit" "$agent_start" "$agent_activation" "$app" "$unit" "$gpu_unit" "$gpu_socket" "$bus_policy" "$activation" "$polkit" "$launcher" "$icon"
+        restorecon -Ri "$bin/llt" "$bin/lltd" "$bin/llt-gpu" "$bin/llt-keys" "$bin/llt-agent" "$bin/llt-gui" "$keys_unit" "$keys_activation" "$agent_unit" "$agent_start" "$agent_activation" "$app" "$unit" "$gpu_unit" "$gpu_socket" "$bus_policy" "$activation" "$polkit" "$older_polkit" "$launcher" "$icon"
     fi
     reload
     registered() { pkaction --action-id "$name.control" >/dev/null 2>&1 && pkaction --action-id "$name.type" >/dev/null 2>&1; }
@@ -88,6 +100,11 @@ install)
         echo "$verb polkit so it finds the new permission rule"
         systemctl "$verb" polkit.service || true
     done
+    if ! registered; then
+        echo "this version of polkit needs its permission rule in /usr/share"
+        install -Dm644 "data/$name.policy" "$older_polkit" || true
+        systemctl restart polkit.service || true
+    fi
     registered || { echo "polkit does not accept $polkit" >&2; exit 1; }
     systemctl enable lltd.service
     systemctl restart lltd-gpu.socket
@@ -97,7 +114,9 @@ install)
     for_user daemon-reload
     for_user restart llt-agent.service
     echo "installed, lltd is $(systemctl is-active lltd.service)"
-    if [ -x /usr/bin/python3 ]; then
+    if [ "$action" = services ]; then
+        exit 0
+    elif [ -x /usr/bin/python3 ]; then
         /usr/bin/python3 -IB "$app/requirements.py" || true
     else
         echo "the app also needs python3" >&2
@@ -111,7 +130,7 @@ uninstall)
     systemctl --global disable llt-agent.service || true
     systemctl stop llt-keys.service || true
     systemctl stop lltd-gpu.socket || true
-    rm -f "$bin/llt" "$bin/lltd" "$bin/llt-gpu" "$bin/llt-keys" "$bin/llt-agent" "$bin/llt-gui" "$keys_unit" "$agent_unit" "$agent_start" "$unit" "$gpu_unit" "$gpu_socket" "$bus_policy" "$polkit" "$launcher" "$icon"
+    rm -f "$bin/llt" "$bin/lltd" "$bin/llt-gpu" "$bin/llt-keys" "$bin/llt-agent" "$bin/llt-gui" "$keys_unit" "$agent_unit" "$agent_start" "$unit" "$gpu_unit" "$gpu_socket" "$bus_policy" "$polkit" "$older_polkit" "$launcher" "$icon"
     rm -rf "$app" /var/lib/llt-keys /run/llt-keys
     reload
     for_user daemon-reload
@@ -121,7 +140,7 @@ uninstall)
     fi
     ;;
 *)
-    echo "usage: $0 [install|uninstall]" >&2
+    echo "usage: $0 [install|services|uninstall]" >&2
     exit 1
     ;;
 esac

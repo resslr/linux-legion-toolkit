@@ -1,8 +1,11 @@
+from pathlib import Path
+
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from calls import READ_TIMEOUT_MS, call
 from identity import APP_ID, INTERFACE, OBJECT_PATH, VERSION
 
+LOGO = Path(__file__).resolve().parent.parent / "data" / f"{APP_ID}.svg"
 PROPERTIES = (APP_ID, OBJECT_PATH, "org.freedesktop.DBus.Properties")
 
 
@@ -15,6 +18,7 @@ class About(QObject):
         self._service_version = ""
 
     version = Property(str, lambda self: VERSION, constant=True)
+    logo = Property(str, lambda self: LOGO.as_uri() if LOGO.is_file() else APP_ID, constant=True)
     serviceVersion = Property(str, lambda self: self._service_version, notify=changed)
 
     @Slot()

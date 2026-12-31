@@ -10,6 +10,7 @@ ScrollPage {
     readonly property var autostart: backend.autostart
     readonly property var about: backend.about
     readonly property var session: backend.session
+    readonly property var services: backend.services
 
     function autorunText() {
         if (!autostart.available)
@@ -17,7 +18,7 @@ ScrollPage {
         const what = session.hasTray
             ? qsTr("Start in the system tray when you log in. Closing the window then keeps the app running there.")
             : qsTr("Start without a window when you log in, so you get notifications. Closing the window then keeps the app running. To quit it, turn this off first.")
-        return session.startsApps ? what : what + " " + qsTr("If that does not happen, add this command to the startup file of your desktop: llt-gui --background")
+        return session.startsApps ? what : what + " " + qsTr("If that does not happen, add this command to the startup file of your desktop:") + " " + autostart.command
     }
 
     function minimizeText() {
@@ -149,7 +150,7 @@ ScrollPage {
 
     Group {
         SettingRow {
-            icon: "io.github.LinuxLegionToolkit"
+            icon: root.about.logo
             title: qsTr("Linux Legion Toolkit")
             description: qsTr("Based on Lenovo Legion Toolkit for Windows.")
         }
@@ -174,6 +175,30 @@ ScrollPage {
             }
         }
 
+        Divider {
+            visible: servicesRow.visible
+        }
+
+        SettingRow {
+            id: servicesRow
+
+            readonly property bool custom: root.backend.features["power-mode"]?.value === "godmode"
+
+            visible: root.services.bundled && root.about.serviceVersion.length > 0
+            title: qsTr("System services")
+            description: custom
+                ? qsTr("To remove them, first choose a power mode other than Custom, so the laptop gets Lenovo's fan curve back.")
+                : qsTr("Remove them before you delete the app. Your presets and actions are kept.")
+
+            Controls.Button {
+                text: qsTr("Remove")
+                icon.name: "edit-delete"
+                enabled: !servicesRow.custom && !root.services.busy
+                Accessible.name: qsTr("Remove the system services")
+                onClicked: removeDialog.open()
+            }
+        }
+
         Divider {}
 
         SettingRow {
@@ -183,5 +208,15 @@ ScrollPage {
                 text: "GPL-3.0"
             }
         }
+    }
+
+    Question {
+        id: removeDialog
+
+        title: qsTr("Remove the system services?")
+        subtitle: qsTr("Settings can't be changed, and actions and macros stop, until you install the services again.")
+        action: qsTr("Remove")
+        actionIcon: "edit-delete"
+        onConfirmed: root.services.remove()
     }
 }

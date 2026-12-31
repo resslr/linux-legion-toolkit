@@ -175,6 +175,28 @@ Controls.ApplicationWindow {
                 }
             }
 
+            Notice {
+                Layout.margins: visible ? Kirigami.Units.largeSpacing : 0
+                message: root.backend.services.problem
+                actions: DismissAction {
+                    onTriggered: root.backend.services.dismiss()
+                }
+            }
+
+            Notice {
+                Layout.margins: visible ? Kirigami.Units.largeSpacing : 0
+                type: Kirigami.MessageType.Warning
+                message: root.ready && root.backend.services.isOutdated(root.backend.about.serviceVersion)
+                    ? qsTr("The installed services are version %1, but this app is version %2.").arg(root.backend.about.serviceVersion).arg(root.backend.about.version)
+                    : ""
+                actions: Kirigami.Action {
+                    text: qsTr("Install version %1").arg(root.backend.about.version)
+                    icon.name: "run-install"
+                    enabled: !root.backend.services.busy
+                    onTriggered: root.backend.services.install()
+                }
+            }
+
             StackLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -213,10 +235,15 @@ Controls.ApplicationWindow {
                     anchors.centerIn: parent
                     width: parent.width - Kirigami.Units.gridUnit * 4
                     visible: root.backend.state === "missing" || root.backend.state === "failed"
-                    text: root.backend.state === "missing"
+                    services: root.backend.state === "missing" ? root.backend.services : null
+                    text: installs
+                        ? qsTr("One step is left")
+                        : root.backend.state === "missing"
                         ? qsTr("The toolkit service isn't running")
                         : qsTr("The toolkit service didn't answer")
-                    explanation: root.backend.state === "missing"
+                    explanation: installs
+                        ? qsTr("The app needs small system services to change settings, run actions and play macros. They keep working while the app is closed. You need an administrator's password.")
+                        : root.backend.state === "missing"
                         ? qsTr("Start it from a terminal with this command:")
                         : qsTr("This command shows what went wrong:")
                     command: root.backend.state === "missing" ? "sudo systemctl start lltd" : "journalctl -u lltd -e"

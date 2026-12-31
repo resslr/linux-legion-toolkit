@@ -34,6 +34,7 @@ from keyboard import Keyboard
 from labels import Labels
 from macros import Macros
 from notifications import Notifier
+from services import Services
 from session import Session
 from settings import Settings
 from tray import Tray
@@ -98,6 +99,8 @@ class Backend(Values):
         self._macros = Macros(self._desktop, parent=self)
         self._about = About(bus, self)
         self._driver = Driver(self._settings, parent=self)
+        self._services = Services(parent=self)
+        self._services.finished.connect(self._services_changed)
         self._session = Session(self._desktop, parent=self)
         self._session.failed.connect(lambda text: self._set("notice", text))
 
@@ -123,6 +126,7 @@ class Backend(Values):
     macros = Property(QObject, lambda self: self._macros, constant=True)
     driver = Property(QObject, lambda self: self._driver, constant=True)
     session = Property(QObject, lambda self: self._session, constant=True)
+    services = Property(QObject, lambda self: self._services, constant=True)
 
     def _is_polling(self):
         return self._timer.isActive()
@@ -177,7 +181,15 @@ class Backend(Values):
         for name in ("limits", "fans", "temperatures", "problems"):
             self._set(name, status[name])
         self._driver.show(status.get("driver") or "")
+        if self._get("state") != "ready":
+            self._about.refresh()
         self._set("state", "ready")
+
+    def _services_changed(self):
+        self._about.refresh()
+        self._automation.load()
+        self._macros.load()
+        self._change_finished()
 
     def _change_finished(self):
         self._changes_finished += 1

@@ -50,6 +50,14 @@ If you try another model, the output of `llt status` helps to add it to this lis
 
 You need a 64-bit Intel or AMD laptop and a distribution with systemd.
 
+The AppImage is the easiest way and also runs on older distributions:
+
+1. Download `linux-legion-toolkit-<version>-x86_64.AppImage` from the [releases](https://github.com/resslr/linux-legion-toolkit/releases).
+2. Allow it to run with `chmod +x`, then open it.
+3. Choose "Install services" and enter an administrator's password.
+
+Or install the app with the packages of your distribution:
+
 1. Download `linux-legion-toolkit-<version>-x86_64.tar.gz` from the [releases](https://github.com/resslr/linux-legion-toolkit/releases).
 2. Unpack it, open a terminal in its folder and run `sudo data/install.sh`.
 3. Open "Linux Legion Toolkit" from the application menu.
@@ -58,7 +66,7 @@ The [installation guide](docs/install.md) also covers building from source, the 
 for the fan curve and temperatures, and how to update and remove the toolkit.
 
 It works on KDE Plasma, GNOME, XFCE, MATE, Sway, Hyprland, labwc and others, on Wayland and X11. The
-app itself needs newer packages than Ubuntu 24.04, Linux Mint 22 and Debian 12 have.
+app needs newer packages than Ubuntu 24.04, Linux Mint 22 and Debian 12 have, so use the AppImage there.
 
 ## Command line
 

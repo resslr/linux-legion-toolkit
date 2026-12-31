@@ -122,8 +122,11 @@ ScrollPage {
         Layout.topMargin: Kirigami.Units.gridUnit * 2
         visible: root.automation.state === "missing"
         text: qsTr("The automation service isn't running")
-        explanation: qsTr("Your actions are safe, but none of them runs. Start the service from a terminal with this command:")
+        explanation: installs
+            ? qsTr("Install the services of the toolkit, so that your actions can run.")
+            : qsTr("Your actions are safe, but none of them runs. Start the service from a terminal with this command:")
         command: "llt-agent --start"
+        services: root.backend.state === "missing" ? root.backend.services : null
         onCopied: text => root.backend.copy(text)
         onRetried: root.automation.load()
     }

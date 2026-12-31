@@ -1,28 +1,54 @@
 # Installation
 
-Install the ready-made release or build the toolkit from source. Then install the `legion_laptop` driver
-if it is missing.
+Use the AppImage, install the ready-made release or build the toolkit from source. Then install the
+`legion_laptop` driver if it is missing.
 
 ## What you need
 
 - A distribution with systemd, polkit and D-Bus. Any desktop will do.
-- For the ready-made release: a 64-bit Intel or AMD laptop and glibc 2.36 or newer, which every
+- For the AppImage and the ready-made release: a 64-bit Intel or AMD laptop and glibc 2.36 or newer, which every
   distribution below has.
 - To build from source: Rust 1.89 or newer and a C compiler.
-- For the app: PySide6 6.8 and Kirigami 6.13 or newer. The installer names what is missing.
+- For the app: PySide6 6.8 and Kirigami 6.13 or newer. The installer names what is missing. The
+  AppImage brings its own.
 
 | Distribution | State |
 |---|---|
 | Fedora 45, Debian 13, Ubuntu 26.10, Arch | Installer and app tried |
 | openSUSE Tumbleweed | Installer tried, app only tried in a container |
 | Ubuntu 26.04 | App only tried in a container, installer not tried |
-| Ubuntu 24.04 | No app, its packages are too old. Service, automation and `llt` install |
-| Linux Mint 22, Debian 12 | Same as Ubuntu 24.04, not tried |
+| Ubuntu 24.04, Debian 12 | AppImage tried. Without it there is no app, because the packages are too old |
+| Linux Mint 22 | Same as Ubuntu 24.04, not tried |
 | Fedora Atomic desktops, SteamOS | Not tried, see [read-only systems](#read-only-systems) |
 | NixOS, and distributions without systemd | Not supported |
 
 Except for Fedora with KDE Plasma, all of these were tried in virtual machines and containers without
-Legion hardware.
+Legion hardware. On Fedora, Arch and openSUSE Tumbleweed, the window of the AppImage was also checked in
+containers.
+
+## Use the AppImage
+
+The AppImage is one file with the app, everything it needs, and the services. It also runs on
+distributions whose packages are too old for the app.
+
+1. Download `linux-legion-toolkit-<version>-x86_64.AppImage` from the
+   [releases](https://github.com/resslr/linux-legion-toolkit/releases) and put it where it can stay,
+   for example in `~/Applications`.
+2. Allow it to run, in the properties of the file or with:
+
+   ```sh
+   chmod +x linux-legion-toolkit-*-x86_64.AppImage
+   ```
+
+3. Open it and choose "Install services". This needs an administrator's password.
+
+The services are copied to `/usr/local`, because they must run while the app is closed. The app itself
+stays in the file.
+
+- If no password dialog appears, run the file in a terminal with `sudo` and `--install-services`.
+- If the file does not open at all, install `fuse3`, or run it with `--appimage-extract-and-run`.
+- Autorun starts the file from where it is. If you move it, open it once so that Autorun finds it.
+- The automation step that opens the app only works with an installed app, or while the app is running.
 
 ## Install the ready-made release
 
@@ -147,6 +173,9 @@ its window was checked, and on niri only that it runs.
 
 Quit the app first. Your presets and actions are kept.
 
+With the AppImage, replace the file and open it. If its services are newer, the app offers to install
+them.
+
 With a ready-made release, download the new one and install it the same way. If you built from source,
 run this in the source folder:
 
@@ -165,6 +194,9 @@ sudo data/install.sh
    ```sh
    sudo data/install.sh uninstall
    ```
+
+   With the AppImage, use "Remove" under System services on the Settings page instead, or run the file
+   with `sudo` and `--remove-services`. Do this before you delete it: the services stay otherwise.
 
 Two things stay until you delete them:
 

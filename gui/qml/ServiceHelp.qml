@@ -8,6 +8,9 @@ Kirigami.PlaceholderMessage {
 
     required property string command
 
+    property var services: null
+    readonly property bool installs: services?.bundled ?? false
+
     signal copied(string text)
     signal retried()
 
@@ -15,6 +18,7 @@ Kirigami.PlaceholderMessage {
 
     RowLayout {
         Layout.alignment: Qt.AlignHCenter
+        visible: !root.installs
 
         Kirigami.SelectableLabel {
             text: root.command
@@ -30,6 +34,16 @@ Kirigami.PlaceholderMessage {
 
     Controls.Button {
         Layout.alignment: Qt.AlignHCenter
+        visible: root.installs
+        enabled: !(root.services?.busy ?? false)
+        text: enabled ? qsTr("Install services") : qsTr("Installing…")
+        icon.name: "run-install"
+        onClicked: root.services.install()
+    }
+
+    Controls.Button {
+        Layout.alignment: Qt.AlignHCenter
+        visible: !root.installs
         text: qsTr("Try again")
         icon.name: "view-refresh"
         onClicked: root.retried()

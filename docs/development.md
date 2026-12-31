@@ -46,6 +46,23 @@ The Rust tests need `dbus-daemon` and must not run as root. The app tests need P
 Before sending a change, also run `cargo fmt --check`
 and `cargo clippy --all-targets`.
 
+## AppImage
+
+```sh
+packaging/appimage/build.sh      # needs podman, writes to target/appimage
+```
+
+- Everything is built in Debian 12, because its glibc 2.36 is the oldest one supported. Qt comes from
+  Qt's own builds, the KDE libraries are compiled for exactly that version. `QT_VERSION` in the
+  `Containerfile` must be the version of PySide6 too, because Kirigami uses private parts of Qt.
+- `frameworks.sha256` holds the checksums of the KDE sources. Replace it when `KDE_VERSION` changes.
+- `assemble.sh` leaves out the parts of Qt that nothing in the app links to.
+- The files inside are laid out like this repository, so `data/install.sh services` works from there.
+- Debian 12 has a polkit that only reads `/usr/share/polkit-1`, so there the installer also puts the
+  permission rule in that folder.
+- Root cannot read the mounted file of another user. The app therefore sends the services as an archive
+  to `pkexec`, which unpacks them in a folder only root can change and runs the installer.
+
 ## Rules
 
 - Prefer in-kernel drivers (`platform_profile`, `lenovo-wmi-*`, `ideapad_laptop`).

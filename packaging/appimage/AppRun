@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+here=$(dirname "$(readlink -f "$0")")
+case "${1-}" in
+--install-services) exec sh "$here/data/install.sh" services ;;
+--remove-services) exec sh "$here/data/install.sh" uninstall ;;
+esac
+unset QT_PLUGIN_PATH QML_IMPORT_PATH QML2_IMPORT_PATH
+export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:$here/share"
+exec "$here/python/bin/python3" -IB "$here/gui/main.py" "$@"
